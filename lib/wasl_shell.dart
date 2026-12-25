@@ -939,6 +939,91 @@ class _WaslShellState extends State<WaslShell> {
     );
   }
 
+  Future<void> _deleteAccount() async {
+    final user = waslSupabase.auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null || email.isEmpty) {
+      _message('لا يمكن التحقق من الحساب الحالي. سجّل الدخول بالبريد الإلكتروني أولاً.', error: true);
+      return;
+    }
+
+    final passwordController = TextEditingController();
+    final confirmationController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel,
+        title: const Text('Delete WASL account?'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'This permanently deletes your profile, business pages, products, links and uploaded images. This action cannot be undone.',
+                style: TextStyle(color: Colors.white70, height: 1.45),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: confirmationController,
+                decoration: const InputDecoration(labelText: 'Type DELETE to confirm'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Confirm your account password'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade800),
+            onPressed: () {
+              if (confirmationController.text.trim() == 'DELETE' &&
+                  passwordController.text.isNotEmpty) {
+                Navigator.pop(dialogContext, true);
+              }
+            },
+            child: const Text('Permanently delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) {
+      passwordController.dispose();
+      confirmationController.dispose();
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      await waslSupabase.auth.signInWithPassword(
+        email: email,
+        password: passwordController.text,
+      );
+      final response = await waslSupabase.functions.invoke('delete-account');
+      final data = response.data;
+      if (response.status < 200 || response.status >= 300 ||
+          data is! Map || data['success'] != true) {
+        final detail = data is Map ? data['error']?.toString() : null;
+        throw Exception(detail ?? 'Account deletion failed.');
+      }
+      await waslSupabase.auth.signOut(scope: SignOutScope.local);
+    } on AuthException catch (error) {
+      _message('تعذر تأكيد كلمة المرور: ${error.message}', error: true);
+    } catch (error) {
+      _message('تعذر حذف الحساب: $error', error: true);
+    } finally {
+      passwordController.dispose();
+      confirmationController.dispose();
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Widget _settings(AppLocalizations t) {
     const languages = [
       ('العربية', 'ar'), ('English', 'en'), ('Français', 'fr'),
@@ -976,6 +1061,15 @@ class _WaslShellState extends State<WaslShell> {
             onTap: () async {
               await waslSupabase.auth.signOut();
             },
+          ),
+        ),
+        const SizedBox(height: 14),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.delete_forever_outlined, color: Colors.redAccent),
+            title: const Text('Delete account and data'),
+            subtitle: const Text('Permanently remove your account and uploaded files.'),
+            onTap: _saving ? null : _deleteAccount,
           ),
         ),
         const SizedBox(height: 14),
