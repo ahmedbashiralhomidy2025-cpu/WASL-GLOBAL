@@ -9,6 +9,7 @@ create table if not exists public.profiles (
   handle text unique check (handle is null or handle ~ '^[a-z0-9_]{3,30}$'),
   bio text not null default '' check (char_length(bio) <= 500),
   avatar_url text,
+  is_public boolean not null default false,
   preferred_locale text not null default 'en' check (char_length(preferred_locale) between 2 and 12),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -102,7 +103,8 @@ alter table public.page_links enable row level security;
 alter table public.subscriptions enable row level security;
 
 drop policy if exists profiles_public_read on public.profiles;
-create policy profiles_public_read on public.profiles for select to anon, authenticated using (true);
+create policy profiles_public_read on public.profiles for select to anon, authenticated
+using (is_public or (select auth.uid()) = id);
 drop policy if exists profiles_owner_insert on public.profiles;
 create policy profiles_owner_insert on public.profiles for insert to authenticated with check ((select auth.uid()) = id);
 drop policy if exists profiles_owner_update on public.profiles;
