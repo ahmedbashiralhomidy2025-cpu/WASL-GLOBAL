@@ -354,7 +354,7 @@ class _WaslShellState extends State<WaslShell> {
     final name = _name.text.trim();
     final handle = _handle.text.trim();
     final email = waslSupabase.auth.currentUser?.email ?? '';
-    final vcard = 'BEGIN:VCARD\\nVERSION:3.0\\nFN:$name\\nN:$name;;;;\\nEMAIL:$email\\nURL:https://wasl.global/@$handle\\nEND:VCARD';
+    final vcard = 'BEGIN:VCARD\nVERSION:3.0\nFN:$name\nN:$name;;;;\nEMAIL:$email\nEND:VCARD';
     showDialog<void>(context: context, builder: (context) => AlertDialog(
       backgroundColor: _panel,
       title: const Text('WASL contact QR'),
