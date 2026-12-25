@@ -9,7 +9,7 @@ WASL GLOBAL is an Android-first Flutter project foundation for multilingual digi
 - Profile, business-page, and product-catalog preview screens
 - In-app language selector and localization resources for 18 languages
 - RTL/LTR direction handling for Arabic, Persian, and Urdu
-- Initial Supabase PostgreSQL schema with row-level security policies
+- Supabase schema foundation for profiles, business pages, products, links, media buckets, and server-managed subscriptions with RLS
 - CircleCI workflow for localization generation, static analysis, tests, and Android APK build
 
 ## Important current limitations
@@ -22,6 +22,10 @@ The 18 included interface languages are a starting set, not a claim of complete 
 - Flutter localization (ARB)
 - Supabase Auth, PostgreSQL, Storage, and Row Level Security (backend setup pending)
 - CircleCI for automated validation and Android APK builds
+
+## Backend setup
+
+See [BACKEND_SETUP.md](BACKEND_SETUP.md) for the dedicated Supabase project checklist, secure configuration, and production release gates. The schema must only be applied to a separate WASL project, never to VYNZA.
 
 ## Build with CircleCI
 1. Enable the CircleCI GitHub app for this repository.
