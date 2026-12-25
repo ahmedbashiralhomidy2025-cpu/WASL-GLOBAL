@@ -8,7 +8,7 @@ The dedicated WASL Supabase project is provisioned and active:
 - Client configuration uses the project URL and publishable key only.
 - The VYNZA backend is separate and must never be used for WASL.
 
-The core schema is applied to this project. Five public tables have RLS enabled:
+The core schema and the `add_opt_in_public_profiles` migration are applied to this project. Five public tables have RLS enabled:
 - `profiles`
 - `business_pages`
 - `products`
@@ -26,7 +26,8 @@ Storage reads are public for these buckets. Upload, update, and delete policies 
 
 - Email/password registration and sign-in.
 - Supabase session restoration and sign-out.
-- Profile persistence and avatar upload.
+- Profile persistence, avatar upload, and opt-in public profiles (`is_public`); private profiles are visible only to their owner under RLS.
+- Public personal profile browser route at `/#/u/<handle>` for profiles explicitly made public.
 - Business page create/update, cover/logo upload, publish/unpublish.
 - Product create/delete and optional product image upload.
 - Business contact/social link create/delete.
