@@ -29,6 +29,8 @@ jobs:
           channel: stable
       - name: Generate Android and web platform files
         run: flutter create --platforms=android,web --org com.wasl.global --project-name wasl_global .
+      - name: Set Android application display name
+        run: sed -i 's/android:label="wasl_global"/android:label="WASL GLOBAL"/' android/app/src/main/AndroidManifest.xml
       - name: Resolve packages
         run: flutter pub get
       - name: Generate localizations
