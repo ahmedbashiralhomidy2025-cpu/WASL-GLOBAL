@@ -81,12 +81,12 @@ class _WaslShellState extends State<WaslShell> {
     try {
       final profile = await waslSupabase
           .from('profiles')
-          .select('display_name,handle,bio')
+          .select('display_name,handle,bio,avatar_url')
           .eq('id', user.id)
           .maybeSingle();
       final page = await waslSupabase
           .from('business_pages')
-          .select('id,slug,title,description,is_published')
+          .select('id,slug,title,description,is_published,cover_url')
           .eq('owner_id', user.id)
           .order('created_at', ascending: false)
           .limit(1)
