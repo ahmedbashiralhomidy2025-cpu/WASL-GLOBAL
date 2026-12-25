@@ -126,13 +126,28 @@ class _WaslShellState extends State<WaslShell> {
         links = List<Map<String, dynamic>>.from(linkRows);
       }
 
+      String? resolvedAvatarUrl;
+      final avatarPath = profile?['avatar_url'] as String?;
+      if (avatarPath != null && avatarPath.isNotEmpty) {
+        if (avatarPath.startsWith('http://') || avatarPath.startsWith('https://')) {
+          resolvedAvatarUrl = avatarPath;
+        } else {
+          try {
+            final signed = await waslSupabase.storage.from('wasl-avatars').createSignedUrl(avatarPath, 604800);
+            resolvedAvatarUrl = signed;
+          } catch (_) {
+            resolvedAvatarUrl = null;
+          }
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         if (profile != null) {
           _name.text = profile['display_name'] ?? '';
           _handle.text = profile['handle'] ?? '';
           _bio.text = profile['bio'] ?? '';
-          _avatarUrl = profile['avatar_url'] as String?;
+          _avatarUrl = resolvedAvatarUrl;
           _isProfilePublic = profile['is_public'] == true;
         }
         if (page != null) {
@@ -186,7 +201,7 @@ class _WaslShellState extends State<WaslShell> {
         bytes,
         fileOptions: FileOptions(cacheControl: '3600', contentType: mime, upsert: false),
       );
-      return waslSupabase.storage.from(bucket).getPublicUrl(path);
+      return bucket == 'wasl-avatars' ? path : waslSupabase.storage.from(bucket).getPublicUrl(path);
     } catch (error) {
       _message('تعذر رفع الصورة: $error', error: true);
       return null;
@@ -194,8 +209,8 @@ class _WaslShellState extends State<WaslShell> {
   }
 
   Future<void> _uploadAvatar() async {
-    final url = await _pickAndUploadImage('wasl-avatars', 'avatar');
-    if (url == null) return;
+    final path = await _pickAndUploadImage('wasl-avatars', 'avatar');
+    if (path == null) return;
     final user = waslSupabase.auth.currentUser;
     if (user == null) return;
     try {
@@ -204,13 +219,14 @@ class _WaslShellState extends State<WaslShell> {
         'display_name': _name.text.trim(),
         'handle': _handle.text.trim().toLowerCase().isEmpty ? null : _handle.text.trim().toLowerCase(),
         'bio': _bio.text.trim(),
-        'avatar_url': url,
+        'avatar_url': path,
       });
+      final signedUrl = await waslSupabase.storage.from('wasl-avatars').createSignedUrl(path, 604800);
       if (!mounted) return;
-      setState(() => _avatarUrl = url);
+      setState(() => _avatarUrl = signedUrl);
       _message('تم رفع الصورة وحفظها في ملفك الشخصي.');
     } catch (error) {
-      _message('رُفعت الصورة لكن تعذر حفظ رابطها: $error', error: true);
+      _message('رُفعت الصورة لكن تعذر حفظ بياناتها: $error', error: true);
     }
   }
 
@@ -997,12 +1013,28 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
   @override
   void initState() {
     super.initState();
-    _profileFuture = waslSupabase
+    _profileFuture = _loadPublicProfile();
+  }
+
+  Future<Map<String, dynamic>?> _loadPublicProfile() async {
+    final profile = await waslSupabase
         .from('profiles')
         .select('display_name,handle,bio,avatar_url')
         .eq('handle', widget.handle)
         .eq('is_public', true)
         .maybeSingle();
+    if (profile == null) return null;
+    final result = Map<String, dynamic>.from(profile);
+    final avatarPath = result['avatar_url'] as String?;
+    if (avatarPath != null && avatarPath.isNotEmpty &&
+        !avatarPath.startsWith('http://') && !avatarPath.startsWith('https://')) {
+      try {
+        result['avatar_url'] = await waslSupabase.storage.from('wasl-avatars').createSignedUrl(avatarPath, 604800);
+      } catch (_) {
+        result['avatar_url'] = null;
+      }
+    }
+    return result;
   }
 
   @override
