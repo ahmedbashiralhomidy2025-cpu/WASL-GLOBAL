@@ -40,7 +40,7 @@ Never put any of the following in Flutter, GitHub, CircleCI build logs, or an AP
 - Payment provider secret
 - Signing keystore password/private key
 
-The application still needs its Supabase initialization and authentication/data repositories wired to the new project's URL and publishable key. Do not add credentials until that integration change is made and tested.
+The Flutter client now initializes this WASL project using its URL and publishable key, and includes email/password sign-up, sign-in, password reset, session restoration, profile persistence, business-page creation, and product creation. The publishable key is public client configuration; never substitute a service-role or secret key.
 
 ## 5. Release gates
 
