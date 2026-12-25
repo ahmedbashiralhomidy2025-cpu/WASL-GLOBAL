@@ -160,12 +160,17 @@ class _WaslShellState extends State<WaslShell> {
       );
       if (picked == null) return null;
       final bytes = await picked.readAsBytes();
-      if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
-        _message('الصورة فارغة أو أكبر من 10 ميغابايت.', error: true);
+      final maxBytes = bucket == 'wasl-avatars' ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+      if (bytes.isEmpty || bytes.length > maxBytes) {
+        _message('الصورة فارغة أو تتجاوز الحد المسموح لهذا النوع من الصور.', error: true);
         return null;
       }
       final ext = picked.name.toLowerCase().split('.').last;
-      final safeExt = const ['jpg', 'jpeg', 'png', 'webp'].contains(ext) ? ext : 'jpg';
+      if (!const ['jpg', 'jpeg', 'png', 'webp'].contains(ext)) {
+        _message('اختر صورة بصيغة JPG أو PNG أو WebP.', error: true);
+        return null;
+      }
+      final safeExt = ext;
       final mime = safeExt == 'png' ? 'image/png' : safeExt == 'webp' ? 'image/webp' : 'image/jpeg';
       final path = '${user.id}/${prefix}_${DateTime.now().microsecondsSinceEpoch}.$safeExt';
       await waslSupabase.storage.from(bucket).uploadBinary(
