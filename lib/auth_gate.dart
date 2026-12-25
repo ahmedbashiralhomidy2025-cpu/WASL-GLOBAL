@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_screen.dart';
-import 'main.dart';
+import 'wasl_shell.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key, required this.onLocaleChanged});
