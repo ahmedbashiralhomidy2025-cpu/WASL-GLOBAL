@@ -6,21 +6,22 @@ WASL GLOBAL is an Android-first Flutter project foundation for multilingual digi
 
 ## Included in this repository
 - Flutter application shell with a premium dark/purple visual direction
-- Profile, business-page, and product-catalog preview screens
+- Profile, business-page, and product-catalog screens with initial Supabase persistence
 - In-app language selector and localization resources for 18 languages
 - RTL/LTR direction handling for Arabic, Persian, and Urdu
-- Supabase schema foundation for profiles, business pages, products, links, media buckets, and server-managed subscriptions with RLS
+- Applied Supabase schema for profiles, business pages, products, links, media buckets, and server-managed subscriptions with RLS
+- Email/password sign-up, sign-in, password reset, and session restoration wired to the dedicated WASL project
 - CircleCI workflow for localization generation, static analysis, tests, and Android APK build
 
 ## Important current limitations
-This is an early functional UI foundation, **not yet a production-complete global service**. Profile and product preview data is currently held in app memory and is not persisted to a live account. Supabase project credentials, authentication flows, storage buckets, public web pages, real QR sharing, payment processing, subscriptions, commissions, analytics, and production moderation still require implementation and configuration. No payment provider or payout availability is assumed for any country.
+This is an early functional foundation, **not yet a production-complete global service**. Authentication and initial profile/business/product persistence are wired to the dedicated WASL Supabase project. Image upload UI, public browser pages, real QR sharing, payment processing, subscriptions, commissions, analytics, and production moderation still require implementation and verification. No payment provider or payout availability is assumed for any country.
 
 The 18 included interface languages are a starting set, not a claim of complete coverage of every language. Additional ARB files can be added. Automatic translation of user-generated content requires a separately selected translation provider.
 
 ## Technology
 - Flutter / Dart
 - Flutter localization (ARB)
-- Supabase Auth, PostgreSQL, Storage, and Row Level Security (backend setup pending)
+- Supabase Auth, PostgreSQL, Storage, and Row Level Security (core schema applied; remaining services in progress)
 - CircleCI for automated validation and Android APK builds
 
 ## Backend setup
