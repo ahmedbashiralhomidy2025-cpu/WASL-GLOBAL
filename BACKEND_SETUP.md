@@ -1,69 +1,91 @@
 # WASL GLOBAL — Backend setup and release gates
 
-This document is the deployment checklist for a dedicated WASL backend. The repository currently contains the Flutter UI foundation and database schema; it is not yet connected to a live backend.
+## 1. Dedicated backend status
 
-## 1. Create a separate Supabase project
+The dedicated WASL Supabase project is provisioned and active:
+- Project ref: `lsxhaqzsrfjkxlkspaic`
+- Region: `eu-west-1`
+- Client configuration uses the project URL and publishable key only.
+- The VYNZA backend is separate and must never be used for WASL.
 
-1. Sign in to Supabase and create a project named `WASL-GLOBAL`.
-2. Select the Free plan only if it is available and its current quotas meet your needs. Free projects have limits and may pause or restrict service; do not assume unlimited uptime or storage.
-3. Do not reuse the existing VYNZA project or its credentials, database, storage, or users.
-4. Save the database password privately. Never commit it to GitHub or place it in the mobile app.
+The core schema is applied to this project. Five public tables have RLS enabled:
+- `profiles`
+- `business_pages`
+- `products`
+- `page_links`
+- `subscriptions` (server-managed; no client access)
 
-## 2. Apply the database schema
+Three public image buckets are configured:
+- `wasl-avatars` (5 MB maximum)
+- `wasl-business` (10 MB maximum)
+- `wasl-products` (10 MB maximum)
 
-1. Open the new WASL project → SQL Editor.
-2. Open `supabase/schema.sql` in this repository.
-3. Review it, then run it once in the dedicated WASL project.
-4. Confirm that the tables `profiles`, `business_pages`, `products`, `page_links`, and `subscriptions` exist.
-5. Confirm that Row Level Security is enabled on every table.
-6. Confirm that the three public image buckets were created: `wasl-avatars`, `wasl-business`, and `wasl-products`.
+Storage reads are public for these buckets. Upload, update, and delete policies require an authenticated user's ID to be the first folder segment. The app uploads to per-user paths.
 
-The schema intentionally has no client policies for `subscriptions`. Payment state must only be written by trusted server-side code after provider-side verification. Never accept a payment-success flag or amount from the app as proof of payment.
+## 2. Implemented client flows
 
-## 3. Authentication configuration
+- Email/password registration and sign-in.
+- Supabase session restoration and sign-out.
+- Profile persistence and avatar upload.
+- Business page create/update, cover/logo upload, publish/unpublish.
+- Product create/delete and optional product image upload.
+- Business contact/social link create/delete.
+- Public business-page browser view for published pages.
+- vCard QR for sharing a contact.
+- 18 interface locales; RTL for Arabic, Persian, and Urdu.
 
-Before enabling public registration:
-- Configure email confirmation and password recovery.
-- Set the correct Site URL and redirect URLs for the eventual WASL web domain and Android deep link.
-- Add abuse protection / CAPTCHA where supported.
-- Test registration, email confirmation, sign-in, sign-out, password reset, and session restoration with two separate test accounts.
+## 3. Authentication dashboard settings still required
 
-Phone/SMS authentication may incur provider costs and is not assumed to be free.
+In Supabase → Authentication:
+1. Decide and test email confirmation requirements.
+2. Configure the Site URL and allowed redirect URLs for the deployed web app.
+3. Configure password recovery redirect/deep-link handling before advertising password reset as a complete flow.
+4. Add CAPTCHA/abuse protection if enabled for public registration.
+5. Test account creation, confirmation, login, logout, and session restoration with two separate accounts.
 
-## 4. Client credentials
+Google and Apple OAuth are not yet implemented.
 
-The Flutter app may use only the project URL and the publishable key (or legacy anon key). These are public client credentials and are safe to ship only when RLS is enabled and tested.
+## 4. Public web deployment
 
-Never put any of the following in Flutter, GitHub, CircleCI build logs, or an APK:
-- Supabase service-role key or secret key
-- Database password
-- Payment provider secret
-- Signing keystore password/private key
+A GitHub Actions workflow is included at `.github/workflows/deploy-web.yml`.
+1. Open repository Settings → Pages.
+2. Set Build and deployment source to **GitHub Actions**.
+3. Ensure Actions are enabled for the repository.
+4. Wait for the workflow named **Deploy WASL public web pages** to complete successfully.
 
-The Flutter client now initializes this WASL project using its URL and publishable key, and includes email/password sign-up, sign-in, password reset, session restoration, profile persistence, business-page creation, and product creation. The publishable key is public client configuration; never substitute a service-role or secret key.
+The intended public business URL is:
+`https://ahmedbashiralhomidy2025-cpu.github.io/WASL-GLOBAL/#/p/<slug>`
 
-## 5. Release gates
+The URL is not live until GitHub Pages deployment succeeds. CircleCI also builds the web app as an artifact.
 
-A release is not production-ready until all of these pass:
+## 5. Client credentials and security
 
-- [ ] Supabase project is dedicated to WASL and active.
-- [ ] Schema applied and RLS policies verified with anon, user A, and user B.
-- [ ] User A cannot read or change user B's drafts, products, or uploaded files.
-- [ ] Public pages expose only intentionally public fields.
-- [ ] Account creation, confirmation, sign-in, sign-out, password reset, and session restore work.
-- [ ] Profile, page, product, and link data persists after reinstall/sign-in.
-- [ ] Public page URLs open in a browser without requiring the app.
-- [ ] QR codes encode real public URLs and scan correctly.
-- [ ] Image upload validates file type/size and uses per-user paths.
-- [ ] Analytics are privacy-conscious and protected against abuse.
-- [ ] Subscription status is server-verified; payment provider and payout availability are checked country by country.
-- [ ] Privacy policy, terms, deletion/export workflow, moderation/reporting, backups, and incident handling are ready.
-- [ ] CircleCI analysis, tests, release build, and install/run tests pass on a physical Android device.
+The Flutter app may contain only the project URL and publishable key. Never place a service-role key, secret key, database password, payment secret, or signing keystore password in Flutter, GitHub, CircleCI logs, or an APK.
 
-## 6. Payments and Yemen
+The subscriptions table is server-managed. Never let a client set its own paid plan or payment-success status. A future payment implementation must verify provider webhooks on a trusted server and must be idempotent.
 
-Do not enable paid subscriptions, commissions, or withdrawals until a payment provider confirms merchant onboarding, supported country, settlement currency, identity requirements, fees, refunds, and payout availability for each target country. Do not assume a provider supports Yemen.
+The public page query is constrained to business pages with `is_published = true`; draft pages remain owner-only under RLS. Products and links are readable publicly only when their parent business page is published.
 
-## Current status
+## 6. Remaining production gates
 
-The Flutter UI and localization foundation are in GitHub. This schema is a backend foundation, not proof that a Supabase project has been provisioned or that the SQL has been applied. Public web pages, production authentication integration, data repositories, billing, analytics, and release testing remain required before calling WASL production-ready.
+- [ ] Complete password recovery deep links and account email-confirmation UX.
+- [ ] Implement and verify Google/Apple OAuth if required.
+- [ ] Add complete personal public profile pages and QR codes containing real public URLs.
+- [ ] Add analytics with server-side abuse/rate limiting and privacy controls.
+- [ ] Add product editing, stock/availability UI, orders, checkout, and verified payment processing.
+- [ ] Select a payment provider that confirms merchant onboarding, settlement, refunds, and payouts for each target country. Do not assume Yemen is supported.
+- [ ] Add subscription lifecycle, commissions, invoices, refunds, and payout reconciliation on trusted server code.
+- [ ] Add privacy policy, terms, account deletion/export, moderation/reporting, backups, monitoring, and incident response.
+- [ ] Expand language coverage and have translations reviewed by fluent speakers.
+- [ ] Test RLS using anon, user A, and user B; verify user A cannot access user B's private records or storage paths.
+- [ ] Run CircleCI analysis, unit/widget tests, APK build, and web build successfully.
+- [ ] Install and test on physical Android devices; verify uploads, public links, QR scans, RTL, poor networks, and session restoration.
+- [ ] Configure and test Android app signing before distributing a production APK.
+
+## 7. Payments and Yemen
+
+Do not activate paid subscriptions, commissions, or withdrawals until a provider confirms support for the merchant's legal country, supported settlement currencies, identity verification, fees, chargebacks, refunds, and payout availability. No provider is assumed to support Yemen.
+
+## 8. Current release assessment
+
+The repository now includes the functional foundation and the features listed above, but it is **not yet a verified production-ready global service**. A passing CI build, two-account security tests, physical-device tests, public website deployment, legal documents, operational controls, and payment-provider validation are mandatory before public launch.
