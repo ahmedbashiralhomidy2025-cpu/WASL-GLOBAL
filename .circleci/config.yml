@@ -13,6 +13,9 @@ jobs:
           name: Generate Android platform scaffolding
           command: flutter create --platforms=android,web --org com.wasl.global --project-name wasl_global .
       - run:
+          name: Set Android application display name
+          command: sed -i 's/android:label="wasl_global"/android:label="WASL GLOBAL"/' android/app/src/main/AndroidManifest.xml
+      - run:
           name: Resolve dependencies
           command: flutter pub get
       - run:
