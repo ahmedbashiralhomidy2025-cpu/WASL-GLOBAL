@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -111,8 +112,12 @@ class _WaslShellState extends State<WaslShell> {
   final _description = TextEditingController();
   final _product = TextEditingController();
   final _price = TextEditingController();
+  final _linkLabel = TextEditingController();
+  final _linkUrl = TextEditingController();
+  bool _isPublished = false;
 
   List<Map<String, dynamic>> _products = [];
+  List<Map<String, dynamic>> _links = [];
 
   @override
   void initState() {
@@ -129,6 +134,8 @@ class _WaslShellState extends State<WaslShell> {
     _description.dispose();
     _product.dispose();
     _price.dispose();
+    _linkLabel.dispose();
+    _linkUrl.dispose();
     super.dispose();
   }
 
@@ -153,13 +160,14 @@ class _WaslShellState extends State<WaslShell> {
           .maybeSingle();
       final page = await waslSupabase
           .from('business_pages')
-          .select('id,slug,title,description')
+          .select('id,slug,title,description,is_published')
           .eq('owner_id', user.id)
           .order('created_at', ascending: false)
           .limit(1)
           .maybeSingle();
 
       List<Map<String, dynamic>> products = [];
+      List<Map<String, dynamic>> links = [];
       if (page != null) {
         final rows = await waslSupabase
             .from('products')
@@ -167,6 +175,12 @@ class _WaslShellState extends State<WaslShell> {
             .eq('page_id', page['id'])
             .order('sort_order');
         products = List<Map<String, dynamic>>.from(rows);
+        final linkRows = await waslSupabase
+            .from('page_links')
+            .select('id,label,url,icon_key,sort_order')
+            .eq('page_id', page['id'])
+            .order('sort_order');
+        links = List<Map<String, dynamic>>.from(linkRows);
       }
 
       if (!mounted) return;
@@ -181,8 +195,10 @@ class _WaslShellState extends State<WaslShell> {
           _pageSlug = page['slug'] as String;
           _business.text = page['title'] ?? '';
           _description.text = page['description'] ?? '';
+          _isPublished = page['is_published'] == true;
         }
         _products = products;
+        _links = links;
         _loading = false;
       });
     } catch (error) {
@@ -274,6 +290,81 @@ class _WaslShellState extends State<WaslShell> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _togglePublish() async {
+    final id = _pageId;
+    if (id == null) {
+      _message('احفظ صفحة النشاط أولاً.', error: true);
+      return;
+    }
+    try {
+      final next = !_isPublished;
+      await waslSupabase.from('business_pages').update({'is_published': next}).eq('id', id);
+      if (!mounted) return;
+      setState(() => _isPublished = next);
+      _message(next ? 'تم نشر الصفحة في قاعدة البيانات.' : 'تم إلغاء نشر الصفحة.');
+    } catch (error) {
+      _message('تعذر تغيير حالة النشر: $error', error: true);
+    }
+  }
+
+  Future<void> _addLink() async {
+    final id = _pageId;
+    final label = _linkLabel.text.trim();
+    final url = _linkUrl.text.trim();
+    if (id == null) {
+      _message('احفظ صفحة النشاط أولاً.', error: true);
+      return;
+    }
+    final parsed = Uri.tryParse(url);
+    if (label.isEmpty || parsed == null || !['http', 'https'].contains(parsed.scheme) || parsed.host.isEmpty) {
+      _message('أدخل اسماً للرابط وعنواناً يبدأ بـ https:// أو http://', error: true);
+      return;
+    }
+    try {
+      final row = await waslSupabase.from('page_links').insert({
+        'page_id': id,
+        'label': label,
+        'url': parsed.toString(),
+        'sort_order': _links.length,
+      }).select('id,label,url,icon_key,sort_order').single();
+      if (!mounted) return;
+      setState(() => _links = [..._links, row]);
+      _linkLabel.clear();
+      _linkUrl.clear();
+      _message('تم حفظ الرابط.');
+    } catch (error) {
+      _message('تعذر حفظ الرابط: $error', error: true);
+    }
+  }
+
+  Future<void> _deleteLink(String id) async {
+    try {
+      await waslSupabase.from('page_links').delete().eq('id', id);
+      if (!mounted) return;
+      setState(() => _links.removeWhere((row) => row['id'] == id));
+      _message('تم حذف الرابط.');
+    } catch (error) {
+      _message('تعذر حذف الرابط: $error', error: true);
+    }
+  }
+
+  void _showProfileQr() {
+    final name = _name.text.trim();
+    final handle = _handle.text.trim();
+    final email = waslSupabase.auth.currentUser?.email ?? '';
+    final vcard = 'BEGIN:VCARD\\nVERSION:3.0\\nFN:$name\\nN:$name;;;;\\nEMAIL:$email\\nURL:https://wasl.global/@$handle\\nEND:VCARD';
+    showDialog<void>(context: context, builder: (context) => AlertDialog(
+      backgroundColor: _panel,
+      title: const Text('WASL contact QR'),
+      content: SizedBox(width: 250, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        QrImageView(data: vcard, version: QrVersions.auto, size: 210, backgroundColor: Colors.white),
+        const SizedBox(height: 12),
+        const Text('Scan to save this contact. The public profile URL will work when the public web service is deployed.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+    ));
   }
 
   Future<void> _addProduct() async {
@@ -475,6 +566,8 @@ class _WaslShellState extends State<WaslShell> {
           icon: const Icon(Icons.cloud_done_outlined),
           label: Text(_saving ? 'Saving...' : 'Save profile'),
         ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(onPressed: _showProfileQr, icon: const Icon(Icons.qr_code_2), label: const Text('Show contact QR')),
         const SizedBox(height: 22),
         _identityPreview(),
       ],
@@ -525,6 +618,13 @@ class _WaslShellState extends State<WaslShell> {
         ),
         if (_pageSlug != null) ...[
           const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: _togglePublish,
+            icon: Icon(_isPublished ? Icons.visibility_off_outlined : Icons.public_rounded),
+            label: Text(_isPublished ? 'Unpublish business page' : 'Publish business page'),
+          ),
+          Text(_isPublished ? 'Status: Published in the database. A public website URL still needs deployment.' : 'Status: Draft', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          const SizedBox(height: 14),
           Card(child: ListTile(
             leading: const Icon(Icons.link_rounded, color: _lavender),
             title: const Text('Page identifier'),
@@ -532,6 +632,23 @@ class _WaslShellState extends State<WaslShell> {
           )),
           const Text('Public website address and shareable page will be enabled after the web publishing service is deployed.', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ],
+        const SizedBox(height: 24),
+        const Text('Contact & social links', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        _textField(_linkLabel, 'Link label (e.g. Website, Instagram)', Icons.label_outline, maxLength: 60),
+        const SizedBox(height: 10),
+        _textField(_linkUrl, 'Full URL (https://...)', Icons.link_rounded, keyboardType: TextInputType.url),
+        const SizedBox(height: 10),
+        FilledButton.tonalIcon(onPressed: _addLink, icon: const Icon(Icons.add_link), label: const Text('Add contact link')),
+        const SizedBox(height: 8),
+        if (_links.isEmpty) const Text('No links added yet.', style: TextStyle(color: Colors.white54)) else
+          for (final link in _links)
+            Card(child: ListTile(
+              leading: const Icon(Icons.link_rounded, color: _lavender),
+              title: Text(link['label']?.toString() ?? ''),
+              subtitle: Text(link['url']?.toString() ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _deleteLink(link['id'] as String)),
+            )),
       ],
     );
   }
