@@ -7,11 +7,13 @@ WASL GLOBAL is an Android-first Flutter platform for digital identities, profess
 ## Implemented foundation
 - Premium dark, royal-purple, and lavender interface direction.
 - Email/password sign-up, sign-in, sign-out, and Supabase session restoration.
-- Profile persistence, unique public handles, profile photo upload, and vCard contact QR.
+- Profile persistence, unique public handles, profile photo upload, vCard contact QR, and opt-in public profile pages at `/#/u/<handle>`.
+- Private-by-default profile visibility enforced by Supabase RLS; owners can explicitly enable public visibility.
 - Business page creation/editing, cover and logo uploads, publish/unpublish controls.
 - Product catalog with optional image uploads and persistent add/delete.
 - Business contact/social links with persistent add/delete.
 - Public business-page Flutter web route at `/#/p/<slug>`, showing published business details, products, and contact links.
+- Product editing and show/hide availability controls for the public catalog.
 - 18 interface locales with RTL support for Arabic, Persian, and Urdu.
 - Supabase RLS and owner-scoped Storage policies on the dedicated WASL project.
 - CircleCI Android APK + web build artifacts.
