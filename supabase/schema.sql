@@ -158,14 +158,25 @@ revoke all on public.subscriptions from anon, authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
- ('wasl-avatars','wasl-avatars',true,5242880,array['image/jpeg','image/png','image/webp']),
+ ('wasl-avatars','wasl-avatars',false,5242880,array['image/jpeg','image/png','image/webp']),
  ('wasl-business','wasl-business',true,10485760,array['image/jpeg','image/png','image/webp']),
  ('wasl-products','wasl-products',true,10485760,array['image/jpeg','image/png','image/webp'])
 on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists wasl_public_media_read on storage.objects;
 create policy wasl_public_media_read on storage.objects for select to anon, authenticated
-using (bucket_id in ('wasl-avatars','wasl-business','wasl-products'));
+using (bucket_id in ('wasl-business','wasl-products'));
+
+drop policy if exists wasl_avatar_owner_or_public_read on storage.objects;
+create policy wasl_avatar_owner_or_public_read on storage.objects for select to anon, authenticated
+using (
+  bucket_id = 'wasl-avatars'
+  and exists (
+    select 1 from public.profiles p
+    where p.id::text = (storage.foldername(name))[1]
+      and (p.is_public or p.id = (select auth.uid()))
+  )
+);
 drop policy if exists wasl_owner_media_insert on storage.objects;
 create policy wasl_owner_media_insert on storage.objects for insert to authenticated
 with check (bucket_id in ('wasl-avatars','wasl-business','wasl-products') and (storage.foldername(name))[1] = (select auth.uid())::text);
