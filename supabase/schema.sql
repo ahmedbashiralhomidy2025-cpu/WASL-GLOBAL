@@ -1,6 +1,5 @@
--- WASL GLOBAL production-oriented starter schema.
--- Apply ONLY to a dedicated WASL Supabase project. Never run against VYNZA.
--- Client authorization is enforced by RLS; never put service_role/secret keys in Flutter.
+-- WASL GLOBAL core schema v1. Apply only to the dedicated WASL project.
+-- Client-side access is protected by RLS. Never expose service-role or secret keys.
 
 create extension if not exists pgcrypto;
 
@@ -30,7 +29,6 @@ create table if not exists public.business_pages (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
 create index if not exists business_pages_owner_idx on public.business_pages(owner_id);
 create index if not exists business_pages_published_idx on public.business_pages(is_published, slug);
 
@@ -47,7 +45,6 @@ create table if not exists public.products (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
 create index if not exists products_page_sort_idx on public.products(page_id, sort_order, created_at desc);
 
 create table if not exists public.page_links (
@@ -59,10 +56,9 @@ create table if not exists public.page_links (
   sort_order integer not null default 0,
   created_at timestamptz not null default now()
 );
-
 create index if not exists page_links_page_sort_idx on public.page_links(page_id, sort_order);
 
--- Billing records are server-managed only. No client policies are intentionally created.
+-- Subscription/payment state is server-managed only.
 create table if not exists public.subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -77,11 +73,8 @@ create table if not exists public.subscriptions (
 );
 create index if not exists subscriptions_user_idx on public.subscriptions(user_id, created_at desc);
 
--- Keep updated_at consistent without trusting client-provided timestamps.
 create or replace function public.wasl_set_updated_at()
-returns trigger
-language plpgsql
-set search_path = ''
+returns trigger language plpgsql set search_path = ''
 as $$
 begin
   new.updated_at = now();
@@ -92,15 +85,12 @@ $$;
 drop trigger if exists profiles_set_updated_at on public.profiles;
 create trigger profiles_set_updated_at before update on public.profiles
 for each row execute function public.wasl_set_updated_at();
-
 drop trigger if exists business_pages_set_updated_at on public.business_pages;
 create trigger business_pages_set_updated_at before update on public.business_pages
 for each row execute function public.wasl_set_updated_at();
-
 drop trigger if exists products_set_updated_at on public.products;
 create trigger products_set_updated_at before update on public.products
 for each row execute function public.wasl_set_updated_at();
-
 drop trigger if exists subscriptions_set_updated_at on public.subscriptions;
 create trigger subscriptions_set_updated_at before update on public.subscriptions
 for each row execute function public.wasl_set_updated_at();
@@ -111,193 +101,76 @@ alter table public.products enable row level security;
 alter table public.page_links enable row level security;
 alter table public.subscriptions enable row level security;
 
--- Profiles contain only public-facing fields. Never add private credentials here.
-drop policy if exists "Profiles are publicly readable" on public.profiles;
+drop policy if exists profiles_public_read on public.profiles;
+create policy profiles_public_read on public.profiles for select to anon, authenticated using (true);
+drop policy if exists profiles_owner_insert on public.profiles;
+create policy profiles_owner_insert on public.profiles for insert to authenticated with check ((select auth.uid()) = id);
+drop policy if exists profiles_owner_update on public.profiles;
+create policy profiles_owner_update on public.profiles for update to authenticated
+using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+drop policy if exists profiles_owner_delete on public.profiles;
+create policy profiles_owner_delete on public.profiles for delete to authenticated using ((select auth.uid()) = id);
 
-drop policy if exists "Public can read public profile fields" on public.profiles;
-create policy "Public can read public profile fields"
-on public.profiles for select to anon, authenticated using (true);
-
-drop policy if exists "Users manage their own profile" on public.profiles;
-
-drop policy if exists "Users insert their own profile" on public.profiles;
-create policy "Users insert their own profile"
-on public.profiles for insert to authenticated
-with check ((select auth.uid()) = id);
-
-
-drop policy if exists "Users update their own profile" on public.profiles;
-create policy "Users update their own profile"
-on public.profiles for update to authenticated
-using ((select auth.uid()) = id)
-with check ((select auth.uid()) = id);
-
-
-drop policy if exists "Users delete their own profile" on public.profiles;
-create policy "Users delete their own profile"
-on public.profiles for delete to authenticated
-using ((select auth.uid()) = id);
-
-drop policy if exists "Published pages are public; owners can read drafts" on public.business_pages;
-
-drop policy if exists "Published pages are public" on public.business_pages;
-create policy "Published pages are public"
-on public.business_pages for select to anon, authenticated
+drop policy if exists business_pages_public_or_owner_read on public.business_pages;
+create policy business_pages_public_or_owner_read on public.business_pages for select to anon, authenticated
 using (is_published or (select auth.uid()) = owner_id);
+drop policy if exists business_pages_owner_insert on public.business_pages;
+create policy business_pages_owner_insert on public.business_pages for insert to authenticated with check ((select auth.uid()) = owner_id);
+drop policy if exists business_pages_owner_update on public.business_pages;
+create policy business_pages_owner_update on public.business_pages for update to authenticated
+using ((select auth.uid()) = owner_id) with check ((select auth.uid()) = owner_id);
+drop policy if exists business_pages_owner_delete on public.business_pages;
+create policy business_pages_owner_delete on public.business_pages for delete to authenticated using ((select auth.uid()) = owner_id);
 
-drop policy if exists "Owners manage their pages" on public.business_pages;
+drop policy if exists products_public_or_owner_read on public.products;
+create policy products_public_or_owner_read on public.products for select to anon, authenticated
+using (exists (select 1 from public.business_pages p where p.id = page_id and (p.is_published or p.owner_id = (select auth.uid()))));
+drop policy if exists products_owner_insert on public.products;
+create policy products_owner_insert on public.products for insert to authenticated
+with check (exists (select 1 from public.business_pages p where p.id = page_id and p.owner_id = (select auth.uid())));
+drop policy if exists products_owner_update on public.products;
+create policy products_owner_update on public.products for update to authenticated
+using (exists (select 1 from public.business_pages p where p.id = page_id and p.owner_id = (select auth.uid())))
+with check (exists (select 1 from public.business_pages p where p.id = page_id and p.owner_id = (select auth.uid())));
+drop policy if exists products_owner_delete on public.products;
+create policy products_owner_delete on public.products for delete to authenticated
+using (exists (select 1 from public.business_pages p where p.id = page_id and p.owner_id = (select auth.uid())));
 
-drop policy if exists "Owners insert pages" on public.business_pages;
-create policy "Owners insert pages"
-on public.business_pages for insert to authenticated
-with check ((select auth.uid()) = owner_id);
+drop policy if exists page_links_public_or_owner_read on public.page_links;
+create policy page_links_public_or_owner_read on public.page_links for select to anon, authenticated
+using (exists (select 1 from public.business_pages p where p.id = page_id and (p.is_published or p.owner_id = (select auth.uid()))));
+drop policy if exists page_links_owner_insert on public.page_links;
+create policy page_links_owner_insert on public.page_links for insert to authenticated
+with check (exists (select 1 from public.business_pages p where p.id = page_id and p.owner_id = (select auth.uid())));
+drop policy if exists page_links_owner_update on public.page_links;
+create policy page_links_owner_update on public.page_links for update to authenticated
+using (exists (select 1 from public.business_pages p where p.id = page_id and p.owner_id = (select auth.uid())))
+with check (exists (select 1 from public.business_pages p where p.id = page_id and p.owner_id = (select auth.uid())));
+drop policy if exists page_links_owner_delete on public.page_links;
+create policy page_links_owner_delete on public.page_links for delete to authenticated
+using (exists (select 1 from public.business_pages p where p.id = page_id and p.owner_id = (select auth.uid())));
 
+grant select on public.profiles, public.business_pages, public.products, public.page_links to anon, authenticated;
+grant insert, update, delete on public.profiles, public.business_pages, public.products, public.page_links to authenticated;
+revoke all on public.subscriptions from anon, authenticated;
 
-drop policy if exists "Owners update pages" on public.business_pages;
-create policy "Owners update pages"
-on public.business_pages for update to authenticated
-using ((select auth.uid()) = owner_id)
-with check ((select auth.uid()) = owner_id);
-
-
-drop policy if exists "Owners delete pages" on public.business_pages;
-create policy "Owners delete pages"
-on public.business_pages for delete to authenticated
-using ((select auth.uid()) = owner_id);
-
-drop policy if exists "Products on published pages are public" on public.products;
-
-drop policy if exists "Products on published pages are public" on public.products;
-create policy "Products on published pages are public"
-on public.products for select to anon, authenticated
-using (
-  exists (
-    select 1 from public.business_pages p
-    where p.id = page_id and (p.is_published or p.owner_id = (select auth.uid()))
-  )
-);
-
-drop policy if exists "Page owners manage products" on public.products;
-
-drop policy if exists "Page owners insert products" on public.products;
-create policy "Page owners insert products"
-on public.products for insert to authenticated
-with check (
-  exists (select 1 from public.business_pages p
-          where p.id = page_id and p.owner_id = (select auth.uid()))
-);
-
-
-drop policy if exists "Page owners update products" on public.products;
-create policy "Page owners update products"
-on public.products for update to authenticated
-using (
-  exists (select 1 from public.business_pages p
-          where p.id = page_id and p.owner_id = (select auth.uid()))
-)
-with check (
-  exists (select 1 from public.business_pages p
-          where p.id = page_id and p.owner_id = (select auth.uid()))
-);
-
-
-drop policy if exists "Page owners delete products" on public.products;
-create policy "Page owners delete products"
-on public.products for delete to authenticated
-using (
-  exists (select 1 from public.business_pages p
-          where p.id = page_id and p.owner_id = (select auth.uid()))
-);
-
-drop policy if exists "Page links on published pages are public" on public.page_links;
-
-drop policy if exists "Page links on published pages are public" on public.page_links;
-create policy "Page links on published pages are public"
-on public.page_links for select to anon, authenticated
-using (
-  exists (select 1 from public.business_pages p
-          where p.id = page_id and (p.is_published or p.owner_id = (select auth.uid())))
-);
-
-
-drop policy if exists "Page owners insert links" on public.page_links;
-create policy "Page owners insert links"
-on public.page_links for insert to authenticated
-with check (
-  exists (select 1 from public.business_pages p
-          where p.id = page_id and p.owner_id = (select auth.uid()))
-);
-
-
-drop policy if exists "Page owners update links" on public.page_links;
-create policy "Page owners update links"
-on public.page_links for update to authenticated
-using (
-  exists (select 1 from public.business_pages p
-          where p.id = page_id and p.owner_id = (select auth.uid()))
-)
-with check (
-  exists (select 1 from public.business_pages p
-          where p.id = page_id and p.owner_id = (select auth.uid()))
-);
-
-
-drop policy if exists "Page owners delete links" on public.page_links;
-create policy "Page owners delete links"
-on public.page_links for delete to authenticated
-using (
-  exists (select 1 from public.business_pages p
-          where p.id = page_id and p.owner_id = (select auth.uid()))
-);
-
--- Intentionally no anon/authenticated policies on subscriptions.
--- Only trusted server-side code using the service role may write billing state.
-
--- Public read-only media buckets; uploads are isolated by the authenticated user's UUID folder.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
-  ('wasl-avatars', 'wasl-avatars', true, 5242880, array['image/jpeg','image/png','image/webp']),
-  ('wasl-business', 'wasl-business', true, 10485760, array['image/jpeg','image/png','image/webp']),
-  ('wasl-products', 'wasl-products', true, 10485760, array['image/jpeg','image/png','image/webp'])
-on conflict (id) do nothing;
+ ('wasl-avatars','wasl-avatars',true,5242880,array['image/jpeg','image/png','image/webp']),
+ ('wasl-business','wasl-business',true,10485760,array['image/jpeg','image/png','image/webp']),
+ ('wasl-products','wasl-products',true,10485760,array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
-drop policy if exists "WASL public media read" on storage.objects;
-
-drop policy if exists "WASL public media read" on storage.objects;
-create policy "WASL public media read"
-on storage.objects for select to anon, authenticated
+drop policy if exists wasl_public_media_read on storage.objects;
+create policy wasl_public_media_read on storage.objects for select to anon, authenticated
 using (bucket_id in ('wasl-avatars','wasl-business','wasl-products'));
-
-drop policy if exists "WASL users upload own media" on storage.objects;
-
-drop policy if exists "WASL users upload own media" on storage.objects;
-create policy "WASL users upload own media"
-on storage.objects for insert to authenticated
-with check (
-  bucket_id in ('wasl-avatars','wasl-business','wasl-products')
-  and (storage.foldername(name))[1] = (select auth.uid())::text
-);
-
-drop policy if exists "WASL users update own media" on storage.objects;
-
-drop policy if exists "WASL users update own media" on storage.objects;
-create policy "WASL users update own media"
-on storage.objects for update to authenticated
-using (
-  bucket_id in ('wasl-avatars','wasl-business','wasl-products')
-  and (storage.foldername(name))[1] = (select auth.uid())::text
-)
-with check (
-  bucket_id in ('wasl-avatars','wasl-business','wasl-products')
-  and (storage.foldername(name))[1] = (select auth.uid())::text
-);
-
-drop policy if exists "WASL users delete own media" on storage.objects;
-
-drop policy if exists "WASL users delete own media" on storage.objects;
-create policy "WASL users delete own media"
-on storage.objects for delete to authenticated
-using (
-  bucket_id in ('wasl-avatars','wasl-business','wasl-products')
-  and (storage.foldername(name))[1] = (select auth.uid())::text
-);
+drop policy if exists wasl_owner_media_insert on storage.objects;
+create policy wasl_owner_media_insert on storage.objects for insert to authenticated
+with check (bucket_id in ('wasl-avatars','wasl-business','wasl-products') and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists wasl_owner_media_update on storage.objects;
+create policy wasl_owner_media_update on storage.objects for update to authenticated
+using (bucket_id in ('wasl-avatars','wasl-business','wasl-products') and (storage.foldername(name))[1] = (select auth.uid())::text)
+with check (bucket_id in ('wasl-avatars','wasl-business','wasl-products') and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists wasl_owner_media_delete on storage.objects;
+create policy wasl_owner_media_delete on storage.objects for delete to authenticated
+using (bucket_id in ('wasl-avatars','wasl-business','wasl-products') and (storage.foldername(name))[1] = (select auth.uid())::text);
