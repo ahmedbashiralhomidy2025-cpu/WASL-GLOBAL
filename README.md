@@ -2,34 +2,51 @@
 
 **The Future of Digital Connections. One World, Infinite Possibilities.**
 
-WASL GLOBAL is a multilingual platform foundation for digital business cards, professional profiles, public business pages, mini-stores, QR sharing, and business analytics.
+WASL GLOBAL is an Android-first Flutter project foundation for multilingual digital identities, professional profiles, business pages, mini product catalogs, and QR-ready sharing experiences.
 
-## Product direction
-- Digital identity and shareable public profile pages
-- Business pages and lightweight product catalogs
-- QR-based sharing and contact actions
-- Multilingual UI with RTL/LTR support
-- Free, Pro, and Business subscription tiers (billing integration is not enabled by default)
-- Analytics for page views and link interactions
-- Android-first delivery, with iOS planned
+## Included in this repository
+- Flutter application shell with a premium dark/purple visual direction
+- Profile, business-page, and product-catalog preview screens
+- In-app language selector and localization resources for 18 languages
+- RTL/LTR direction handling for Arabic, Persian, and Urdu
+- Initial Supabase PostgreSQL schema with row-level security policies
+- CircleCI workflow for localization generation, static analysis, tests, and Android APK build
+
+## Important current limitations
+This is an early functional UI foundation, **not yet a production-complete global service**. Profile and product preview data is currently held in app memory and is not persisted to a live account. Supabase project credentials, authentication flows, storage buckets, public web pages, real QR sharing, payment processing, subscriptions, commissions, analytics, and production moderation still require implementation and configuration. No payment provider or payout availability is assumed for any country.
+
+The 18 included interface languages are a starting set, not a claim of complete coverage of every language. Additional ARB files can be added. Automatic translation of user-generated content requires a separately selected translation provider.
 
 ## Technology
 - Flutter / Dart
-- Supabase Auth, PostgreSQL, Storage, and Row Level Security
-- CircleCI for automated checks and Android APK builds
+- Flutter localization (ARB)
+- Supabase Auth, PostgreSQL, Storage, and Row Level Security (backend setup pending)
+- CircleCI for automated validation and Android APK builds
 
-## Important
-This repository is the project source, not a claim that every planned feature is production-ready. Payment collection, payouts, automatic content translation, and public web hosting require separately configured providers and security review. Never commit Supabase service-role keys, signing keys, passwords, or private credentials.
+## Build with CircleCI
+1. Enable the CircleCI GitHub app for this repository.
+2. In CircleCI, follow the project and trigger a pipeline on the `main` branch.
+3. Review the Analyze and Test steps.
+4. Download `wasl-global-release.apk` from the successful job artifacts.
 
-## Getting started
-1. Install the Flutter stable SDK.
-2. Run `flutter pub get`.
-3. Copy `.env.example` to your local configuration if you add environment-based settings.
-4. Configure Supabase URL and anon key using a secure build-time configuration.
-5. Run `flutter run`.
+The pipeline generates the Android platform scaffold, so Android platform files do not need to be committed initially.
 
-## Build
-`flutter build apk --release`
+## Local development
+Install the Flutter stable SDK, then run:
+
+```bash
+flutter create --platforms=android --org com.wasl.global --project-name wasl_global .
+flutter pub get
+flutter gen-l10n
+flutter analyze
+flutter test
+flutter run
+```
+
+## Security
+- Never commit Supabase service-role keys, secret keys, passwords, keystores, or signing credentials.
+- Only a publishable/anon key may be placed in a public client, with RLS enabled and verified.
+- Use a separate Supabase project for WASL; do not reuse VYNZA production data.
 
 ## License
-All rights reserved until a license is selected by the project owner.
+All rights reserved until the project owner selects a license.
