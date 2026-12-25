@@ -210,6 +210,8 @@ class _WaslShellState extends State<WaslShell> {
         'bio': _bio.text.trim(),
         'preferred_locale': Localizations.localeOf(context).languageCode,
       });
+      if (!mounted) return;
+      setState(() {});
       _message('تم حفظ ملفك الشخصي في حسابك.');
     } on PostgrestException catch (error) {
       _message(error.message, error: true);
@@ -262,6 +264,8 @@ class _WaslShellState extends State<WaslShell> {
             })
             .eq('id', _pageId!);
       }
+      if (!mounted) return;
+      setState(() {});
       _message('تم حفظ صفحة نشاطك التجاري.');
     } on PostgrestException catch (error) {
       _message(error.message, error: true);
