@@ -37,7 +37,8 @@ The project is still a release candidate, not a verified global production servi
 - Complete translation coverage and reviewed translations beyond the 18 current locales.
 - Analytics with abuse protection, orders/checkout, payment verification, subscriptions, platform commissions, and creator/business payouts.
 - Public profile pages for individual personal accounts, not only business pages.
-- Privacy policy, terms, account deletion/export, moderation/reporting, operational monitoring, backups, and incident response.
+- Legally reviewed privacy policy and terms, account data export, moderation/reporting, operational monitoring, backups, and incident response.
+- Secure account deletion is implemented server-side but still requires an end-to-end test with a disposable account.
 - Two-account RLS testing, Android device testing, accessibility/performance checks, and signed release validation.
 
 No payment provider or payout availability is assumed for Yemen or any other country. Do not collect money until merchant onboarding, settlements, refunds, and legal requirements are verified.
