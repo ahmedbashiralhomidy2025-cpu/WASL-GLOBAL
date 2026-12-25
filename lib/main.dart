@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -30,6 +32,14 @@ class _WaslAppState extends State<WaslApp> {
   Locale? _locale;
 
   void _changeLocale(Locale locale) => setState(() => _locale = locale);
+
+  String? _publicSlugFromUrl() {
+    if (!kIsWeb) return null;
+    final fragment = Uri.base.fragment;
+    if (!fragment.startsWith('/p/')) return null;
+    final slug = fragment.substring(3).split('?').first.trim();
+    return slug.isEmpty ? null : Uri.decodeComponent(slug);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +95,9 @@ class _WaslAppState extends State<WaslApp> {
           ),
         ),
       ),
-      home: AuthGate(onLocaleChanged: _changeLocale),
+      home: _publicSlugFromUrl() != null
+          ? PublicBusinessPage(slug: _publicSlugFromUrl()!)
+          : AuthGate(onLocaleChanged: _changeLocale),
     );
   }
 }
@@ -842,6 +854,165 @@ class _WaslShellState extends State<WaslShell> {
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon, color: _lavender),
+      ),
+    );
+  }
+}
+
+
+class PublicBusinessPage extends StatefulWidget {
+  const PublicBusinessPage({required this.slug, super.key});
+  final String slug;
+
+  @override
+  State<PublicBusinessPage> createState() => _PublicBusinessPageState();
+}
+
+class _PublicBusinessPageState extends State<PublicBusinessPage> {
+  late Future<Map<String, dynamic>?> _pageFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageFuture = _loadPage();
+  }
+
+  Future<Map<String, dynamic>?> _loadPage() async {
+    final page = await waslSupabase
+        .from('business_pages')
+        .select('id,title,description,logo_url,cover_url')
+        .eq('slug', widget.slug)
+        .eq('is_published', true)
+        .maybeSingle();
+    if (page == null) return null;
+    final products = await waslSupabase
+        .from('products')
+        .select('id,title,description,price,currency_code,image_url')
+        .eq('page_id', page['id'])
+        .eq('is_available', true)
+        .order('sort_order');
+    final links = await waslSupabase
+        .from('page_links')
+        .select('id,label,url,icon_key')
+        .eq('page_id', page['id'])
+        .order('sort_order');
+    return {
+      'page': page,
+      'products': List<Map<String, dynamic>>.from(products),
+      'links': List<Map<String, dynamic>>.from(links),
+    };
+  }
+
+  Future<void> _openExternal(String value) async {
+    final uri = Uri.tryParse(value);
+    if (uri == null || !['http', 'https'].contains(uri.scheme)) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('WASL GLOBAL', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+      ),
+      body: FutureBuilder<Map<String, dynamic>?>(
+        future: _pageFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator(color: _lavender));
+          }
+          if (snapshot.hasError) {
+            return Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('This page could not be loaded. Please try again later.\\n${snapshot.error}', textAlign: TextAlign.center),
+            ));
+          }
+          final data = snapshot.data;
+          if (data == null) {
+            return const Center(child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('This business page is unavailable or has not been published.', textAlign: TextAlign.center),
+            ));
+          }
+          final page = data['page'] as Map<String, dynamic>;
+          final products = data['products'] as List<Map<String, dynamic>>;
+          final links = data['links'] as List<Map<String, dynamic>>;
+          final cover = page['cover_url'] as String?;
+          final logo = page['logo_url'] as String?;
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 36),
+                children: [
+                  if (cover != null)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Image.network(cover, height: 220, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                    ),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: _panel,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: _lavender.withValues(alpha: .2)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (logo != null)
+                          CircleAvatar(radius: 34, backgroundImage: NetworkImage(logo)),
+                        Text(page['title']?.toString() ?? 'Business',
+                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 8),
+                        Text(page['description']?.toString() ?? '',
+                          style: const TextStyle(color: Colors.white70, height: 1.5)),
+                        const SizedBox(height: 10),
+                        const Text('WASL GLOBAL • Connect • Create • Discover',
+                          style: TextStyle(color: _lavender, fontSize: 11, letterSpacing: .6)),
+                      ],
+                    ),
+                  ),
+                  if (links.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    const Text('Connect with us', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    for (final link in links)
+                      Card(child: ListTile(
+                        leading: const Icon(Icons.open_in_new_rounded, color: _lavender),
+                        title: Text(link['label']?.toString() ?? ''),
+                        subtitle: Text(link['url']?.toString() ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        onTap: () => _openExternal(link['url']?.toString() ?? ''),
+                      )),
+                  ],
+                  if (products.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    const Text('Products & services', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    for (final product in products)
+                      Card(
+                        child: ListTile(
+                          leading: product['image_url'] == null
+                              ? const CircleAvatar(backgroundColor: Color(0xFF34204D), child: Icon(Icons.inventory_2_outlined, color: _lavender))
+                              : CircleAvatar(backgroundImage: NetworkImage(product['image_url'] as String)),
+                          title: Text(product['title']?.toString() ?? ''),
+                          subtitle: Text(product['description']?.toString() ?? ''),
+                          trailing: product['price'] == null
+                              ? null
+                              : Text('${product['price']} ${product['currency_code'] ?? ''}', style: const TextStyle(color: _lavender, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: 24),
+                  const Text('Published with WASL GLOBAL', textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white38, fontSize: 12)),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
