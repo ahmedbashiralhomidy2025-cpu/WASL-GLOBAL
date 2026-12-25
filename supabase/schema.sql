@@ -114,51 +114,60 @@ alter table public.subscriptions enable row level security;
 -- Profiles contain only public-facing fields. Never add private credentials here.
 drop policy if exists "Profiles are publicly readable" on public.profiles;
 drop policy if exists "Public can read public profile fields" on public.profiles for select to anon, authenticated using (true);;
+drop policy if exists "Public can read public profile fields" on public.profiles;
 create policy "Public can read public profile fields"
 on public.profiles for select to anon, authenticated using (true);
 
 drop policy if exists "Users manage their own profile" on public.profiles;
-drop policy if exists "Users insert their own profile" on public.profiles for insert to authenticated;
+
+drop policy if exists "Users insert their own profile" on public.profiles;
 create policy "Users insert their own profile"
 on public.profiles for insert to authenticated
 with check ((select auth.uid()) = id);
 
-drop policy if exists "Users update their own profile" on public.profiles for update to authenticated;
+
+drop policy if exists "Users update their own profile" on public.profiles;
 create policy "Users update their own profile"
 on public.profiles for update to authenticated
 using ((select auth.uid()) = id)
 with check ((select auth.uid()) = id);
 
-drop policy if exists "Users delete their own profile" on public.profiles for delete to authenticated;
+
+drop policy if exists "Users delete their own profile" on public.profiles;
 create policy "Users delete their own profile"
 on public.profiles for delete to authenticated
 using ((select auth.uid()) = id);
 
 drop policy if exists "Published pages are public; owners can read drafts" on public.business_pages;
-drop policy if exists "Published pages are public" on public.business_pages for select to anon, authenticated;
+
+drop policy if exists "Published pages are public" on public.business_pages;
 create policy "Published pages are public"
 on public.business_pages for select to anon, authenticated
 using (is_published or (select auth.uid()) = owner_id);
 
 drop policy if exists "Owners manage their pages" on public.business_pages;
-drop policy if exists "Owners insert pages" on public.business_pages for insert to authenticated;
+
+drop policy if exists "Owners insert pages" on public.business_pages;
 create policy "Owners insert pages"
 on public.business_pages for insert to authenticated
 with check ((select auth.uid()) = owner_id);
 
-drop policy if exists "Owners update pages" on public.business_pages for update to authenticated;
+
+drop policy if exists "Owners update pages" on public.business_pages;
 create policy "Owners update pages"
 on public.business_pages for update to authenticated
 using ((select auth.uid()) = owner_id)
 with check ((select auth.uid()) = owner_id);
 
-drop policy if exists "Owners delete pages" on public.business_pages for delete to authenticated;
+
+drop policy if exists "Owners delete pages" on public.business_pages;
 create policy "Owners delete pages"
 on public.business_pages for delete to authenticated
 using ((select auth.uid()) = owner_id);
 
 drop policy if exists "Products on published pages are public" on public.products;
-drop policy if exists "Products on published pages are public" on public.products for select to anon, authenticated;
+
+drop policy if exists "Products on published pages are public" on public.products;
 create policy "Products on published pages are public"
 on public.products for select to anon, authenticated
 using (
@@ -169,7 +178,8 @@ using (
 );
 
 drop policy if exists "Page owners manage products" on public.products;
-drop policy if exists "Page owners insert products" on public.products for insert to authenticated;
+
+drop policy if exists "Page owners insert products" on public.products;
 create policy "Page owners insert products"
 on public.products for insert to authenticated
 with check (
@@ -177,7 +187,8 @@ with check (
           where p.id = page_id and p.owner_id = (select auth.uid()))
 );
 
-drop policy if exists "Page owners update products" on public.products for update to authenticated;
+
+drop policy if exists "Page owners update products" on public.products;
 create policy "Page owners update products"
 on public.products for update to authenticated
 using (
@@ -189,7 +200,8 @@ with check (
           where p.id = page_id and p.owner_id = (select auth.uid()))
 );
 
-drop policy if exists "Page owners delete products" on public.products for delete to authenticated;
+
+drop policy if exists "Page owners delete products" on public.products;
 create policy "Page owners delete products"
 on public.products for delete to authenticated
 using (
@@ -198,7 +210,8 @@ using (
 );
 
 drop policy if exists "Page links on published pages are public" on public.page_links;
-drop policy if exists "Page links on published pages are public" on public.page_links for select to anon, authenticated;
+
+drop policy if exists "Page links on published pages are public" on public.page_links;
 create policy "Page links on published pages are public"
 on public.page_links for select to anon, authenticated
 using (
@@ -206,7 +219,8 @@ using (
           where p.id = page_id and (p.is_published or p.owner_id = (select auth.uid())))
 );
 
-drop policy if exists "Page owners insert links" on public.page_links for insert to authenticated;
+
+drop policy if exists "Page owners insert links" on public.page_links;
 create policy "Page owners insert links"
 on public.page_links for insert to authenticated
 with check (
@@ -214,7 +228,8 @@ with check (
           where p.id = page_id and p.owner_id = (select auth.uid()))
 );
 
-drop policy if exists "Page owners update links" on public.page_links for update to authenticated;
+
+drop policy if exists "Page owners update links" on public.page_links;
 create policy "Page owners update links"
 on public.page_links for update to authenticated
 using (
@@ -226,7 +241,8 @@ with check (
           where p.id = page_id and p.owner_id = (select auth.uid()))
 );
 
-drop policy if exists "Page owners delete links" on public.page_links for delete to authenticated;
+
+drop policy if exists "Page owners delete links" on public.page_links;
 create policy "Page owners delete links"
 on public.page_links for delete to authenticated
 using (
@@ -246,13 +262,15 @@ values
 on conflict (id) do nothing;
 
 drop policy if exists "WASL public media read" on storage.objects;
-drop policy if exists "WASL public media read" on storage.objects for select to anon, authenticated;
+
+drop policy if exists "WASL public media read" on storage.objects;
 create policy "WASL public media read"
 on storage.objects for select to anon, authenticated
 using (bucket_id in ('wasl-avatars','wasl-business','wasl-products'));
 
 drop policy if exists "WASL users upload own media" on storage.objects;
-drop policy if exists "WASL users upload own media" on storage.objects for insert to authenticated;
+
+drop policy if exists "WASL users upload own media" on storage.objects;
 create policy "WASL users upload own media"
 on storage.objects for insert to authenticated
 with check (
@@ -261,7 +279,8 @@ with check (
 );
 
 drop policy if exists "WASL users update own media" on storage.objects;
-drop policy if exists "WASL users update own media" on storage.objects for update to authenticated;
+
+drop policy if exists "WASL users update own media" on storage.objects;
 create policy "WASL users update own media"
 on storage.objects for update to authenticated
 using (
@@ -274,7 +293,8 @@ with check (
 );
 
 drop policy if exists "WASL users delete own media" on storage.objects;
-drop policy if exists "WASL users delete own media" on storage.objects for delete to authenticated;
+
+drop policy if exists "WASL users delete own media" on storage.objects;
 create policy "WASL users delete own media"
 on storage.objects for delete to authenticated
 using (
