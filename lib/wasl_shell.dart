@@ -408,7 +408,6 @@ class _WaslShellState extends State<WaslShell> {
 
   void _showProfileQr() {
     final name = _name.text.trim();
-    final handle = _handle.text.trim();
     final email = waslSupabase.auth.currentUser?.email ?? '';
     final vcard = 'BEGIN:VCARD\nVERSION:3.0\nFN:$name\nN:$name;;;;\nEMAIL:$email\nEND:VCARD';
     showDialog<void>(context: context, builder: (context) => AlertDialog(
@@ -417,7 +416,7 @@ class _WaslShellState extends State<WaslShell> {
       content: SizedBox(width: 250, child: Column(mainAxisSize: MainAxisSize.min, children: [
         QrImageView(data: vcard, version: QrVersions.auto, size: 210, backgroundColor: Colors.white),
         const SizedBox(height: 12),
-        const Text('Scan to save this contact. The public profile URL will work when the public web service is deployed.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
+        const Text('Scan to save this contact to your address book.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
     ));
@@ -449,7 +448,7 @@ class _WaslShellState extends State<WaslShell> {
         if (price != null) 'price': price,
         if (_currencyCode.text.trim().isNotEmpty) 'currency_code': _currencyCode.text.trim().toUpperCase(),
         if (_productImageUrl != null) 'image_url': _productImageUrl,
-      }).select('id,title,description,price,currency_code,is_available').single();
+      }).select('id,title,description,price,currency_code,is_available,image_url').single();
       if (!mounted) return;
       setState(() {
         _products = [..._products, inserted];
@@ -720,7 +719,7 @@ class _WaslShellState extends State<WaslShell> {
             title: const Text('Page identifier'),
             subtitle: Text(_pageSlug!),
           )),
-          const Text('Public website address and shareable page will be enabled after the web publishing service is deployed.', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          const Text('Your public page link is available after the GitHub Pages deployment succeeds.', style: TextStyle(color: Colors.white54, fontSize: 12)),
         ],
         const SizedBox(height: 24),
         const Text('Contact & social links', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
