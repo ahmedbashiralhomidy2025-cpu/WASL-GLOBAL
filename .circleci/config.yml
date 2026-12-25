@@ -1,0 +1,34 @@
+version: 2.1
+
+jobs:
+  build_android:
+    docker:
+      - image: ghcr.io/cirruslabs/flutter:stable
+    steps:
+      - checkout
+      - run:
+          name: Flutter version
+          command: flutter --version
+      - run:
+          name: Resolve dependencies
+          command: flutter pub get
+      - run:
+          name: Generate localizations
+          command: flutter gen-l10n
+      - run:
+          name: Analyze
+          command: flutter analyze
+      - run:
+          name: Test
+          command: flutter test
+      - run:
+          name: Build release APK
+          command: flutter build apk --release
+      - store_artifacts:
+          path: build/app/outputs/flutter-apk/app-release.apk
+          destination: wasl-global-release.apk
+
+workflows:
+  android:
+    jobs:
+      - build_android
