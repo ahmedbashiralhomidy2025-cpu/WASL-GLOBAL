@@ -113,7 +113,7 @@ alter table public.subscriptions enable row level security;
 
 -- Profiles contain only public-facing fields. Never add private credentials here.
 drop policy if exists "Profiles are publicly readable" on public.profiles;
-drop policy if exists "Public can read public profile fields" on public.profiles for select to anon, authenticated using (true);;
+
 drop policy if exists "Public can read public profile fields" on public.profiles;
 create policy "Public can read public profile fields"
 on public.profiles for select to anon, authenticated using (true);
