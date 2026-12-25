@@ -99,7 +99,7 @@ class _WaslShellState extends State<WaslShell> {
       if (page != null) {
         final rows = await waslSupabase
             .from('products')
-            .select('id,title,description,price,currency_code,is_available')
+            .select('id,title,description,price,currency_code,is_available,image_url')
             .eq('page_id', page['id'])
             .order('sort_order');
         products = List<Map<String, dynamic>>.from(rows);
@@ -424,10 +424,12 @@ class _WaslShellState extends State<WaslShell> {
         if (_productImageUrl != null) 'image_url': _productImageUrl,
       }).select('id,title,description,price,currency_code,is_available').single();
       if (!mounted) return;
-      setState(() => _products = [..._products, inserted]);
+      setState(() {
+        _products = [..._products, inserted];
+        _productImageUrl = null;
+      });
       _product.clear();
       _price.clear();
-      _productImageUrl = null;
       _message('تمت إضافة المنتج وحفظه.');
     } on PostgrestException catch (error) {
       _message(error.message, error: true);
