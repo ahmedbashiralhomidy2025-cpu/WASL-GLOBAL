@@ -269,7 +269,7 @@ class _WaslShellState extends State<WaslShell> {
     FilledButton.icon(onPressed: _addProduct, icon: const Icon(Icons.add), label: const Text('Add product')),
     const SizedBox(height: 18),
     if (_products.isEmpty) const Text('Your product catalog will appear here.', style: TextStyle(color: Colors.white60)),
-    for (final p in _products) Card(color: const Color(0xFF171122), child: ListTile(leading: const Icon(Icons.inventory_2_outlined), title: Text(p), trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => _products.remove(p))))),
+    for (final p in _products) Card(color: const Color(0xFF171122), child: ListTile(leading: const Icon(Icons.inventory_2_outlined), title: Text(p))),
   ]);
 
   Widget _settings(AppLocalizations t) => ListView(padding: const EdgeInsets.all(20), children: [
