@@ -9,140 +9,220 @@ void main() {
 
 class WaslApp extends StatefulWidget {
   const WaslApp({super.key});
-
   @override
   State<WaslApp> createState() => _WaslAppState();
 }
 
 class _WaslAppState extends State<WaslApp> {
   Locale? _locale;
-
-  void _changeLocale(Locale locale) {
-    setState(() => _locale = locale);
-  }
+  void _changeLocale(Locale locale) => setState(() => _locale = locale);
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
-      debugShowCheckedModeBanner: false,
-      locale: _locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      theme: ThemeData(
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    onGenerateTitle: (context) => AppLocalizations.of(context)?.appName ?? 'WASL',
+    locale: _locale,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+    ],
+    theme: ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: const Color(0xFF090711),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF7C3AED),
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF090711),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF7C3AED),
-          brightness: Brightness.dark,
-          surface: const Color(0xFF171122),
-        ),
-        useMaterial3: true,
+        surface: const Color(0xFF171122),
       ),
-      home: WaslHomePage(
-        onLocaleChanged: _changeLocale,
-        currentLocale: _locale,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFF090711),
+        centerTitle: false,
       ),
-    );
-  }
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFF171122),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    ),
+    home: WaslShell(onLocaleChanged: _changeLocale),
+  );
 }
 
-class WaslHomePage extends StatelessWidget {
-  const WaslHomePage({
-    required this.onLocaleChanged,
-    required this.currentLocale,
-    super.key,
-  });
-
+class WaslShell extends StatefulWidget {
+  const WaslShell({required this.onLocaleChanged, super.key});
   final ValueChanged<Locale> onLocaleChanged;
-  final Locale? currentLocale;
+  @override
+  State<WaslShell> createState() => _WaslShellState();
+}
+
+class _WaslShellState extends State<WaslShell> {
+  int _index = 0;
+  final _name = TextEditingController();
+  final _headline = TextEditingController();
+  final _business = TextEditingController();
+  final _product = TextEditingController();
+  final _price = TextEditingController();
+  String _savedName = '';
+  String _savedHeadline = '';
+  String _savedBusiness = '';
+  final List<String> _products = [];
+
+  @override
+  void dispose() {
+    _name.dispose(); _headline.dispose(); _business.dispose();
+    _product.dispose(); _price.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-
+    final t = AppLocalizations.of(context)!;
+    final rtl = const {'ar','fa','ur'}.contains(Localizations.localeOf(context).languageCode);
+    final pages = [
+      _home(t),
+      _profile(t),
+      _businessPage(t),
+      _store(t),
+      _settings(t),
+    ];
     return Directionality(
-      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(l10n.appName, style: const TextStyle(fontWeight: FontWeight.w800)),
+          title: const Text('WASL', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
           actions: [
-            PopupMenuButton<String>(
-              tooltip: l10n.language,
-              icon: const Icon(Icons.language),
-              onSelected: (value) => onLocaleChanged(Locale(value)),
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'en', child: Text('English')),
-                PopupMenuItem(value: 'ar', child: Text('العربية')),
-              ],
+            IconButton(
+              tooltip: t.settings,
+              onPressed: () => setState(() => _index = 4),
+              icon: const Icon(Icons.tune_rounded),
             ),
           ],
         ),
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    height: 112,
-                    width: 112,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(32),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF7C3AED), Color(0xFFB69AFF)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                    child: const Icon(Icons.hub_rounded, size: 58, color: Colors.white),
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
-                    l10n.welcomeTitle,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.welcomeSubtitle,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Colors.white70,
-                          height: 1.6,
-                        ),
-                  ),
-                  const SizedBox(height: 28),
-                  FilledButton(
-                    onPressed: () {},
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Text(l10n.getStarted),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: () {},
-                    child: Text(l10n.explore),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        body: SafeArea(child: IndexedStack(index: _index, children: pages)),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: (i) => setState(() => _index = i),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: t.explore),
+            NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: t.profile),
+            NavigationDestination(icon: const Icon(Icons.business_outlined), selectedIcon: const Icon(Icons.business), label: t.business),
+            NavigationDestination(icon: const Icon(Icons.storefront_outlined), selectedIcon: const Icon(Icons.storefront), label: t.store),
+            NavigationDestination(icon: const Icon(Icons.settings_outlined), selectedIcon: const Icon(Icons.settings), label: t.settings),
+          ],
         ),
       ),
     );
   }
+
+  Widget _home(AppLocalizations t) => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: const LinearGradient(colors: [Color(0xFF32146B), Color(0xFF171122)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: .35)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('ONE PLATFORM. ONE WORLD.', style: TextStyle(color: Color(0xFFB69AFF), fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+          const SizedBox(height: 14),
+          Text(t.welcomeTitle, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 10),
+          Text(t.welcomeSubtitle, style: const TextStyle(color: Colors.white70, height: 1.5)),
+          const SizedBox(height: 20),
+          FilledButton.icon(onPressed: () => setState(() => _index = 1), icon: const Icon(Icons.add_link), label: Text(t.getStarted)),
+        ]),
+      ),
+      const SizedBox(height: 24),
+      Text(t.explore, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      _feature(Icons.badge_outlined, t.profile, 'Create a shareable digital identity.', () => setState(() => _index = 1)),
+      _feature(Icons.store_mall_directory_outlined, t.business, 'Present your brand and services.', () => setState(() => _index = 2)),
+      _feature(Icons.shopping_bag_outlined, t.store, 'Showcase products in a mini catalog.', () => setState(() => _index = 3)),
+      const SizedBox(height: 16),
+      const Text('WASL preview • Data entered here is stored locally only until backend setup.', style: TextStyle(color: Colors.white54, fontSize: 12)),
+    ],
+  );
+
+  Widget _feature(IconData icon, String title, String subtitle, VoidCallback onTap) => Card(
+    color: const Color(0xFF171122),
+    child: ListTile(
+      leading: CircleAvatar(backgroundColor: const Color(0xFF7C3AED).withValues(alpha: .2), child: Icon(icon, color: const Color(0xFFB69AFF))),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+      onTap: onTap,
+    ),
+  );
+
+  Widget _profile(AppLocalizations t) => ListView(padding: const EdgeInsets.all(20), children: [
+    Text(t.profile, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 18),
+    TextField(controller: _name, decoration: const InputDecoration(labelText: 'Display name', prefixIcon: Icon(Icons.person_outline))),
+    const SizedBox(height: 12),
+    TextField(controller: _headline, maxLines: 3, decoration: const InputDecoration(labelText: 'Professional headline / bio', prefixIcon: Icon(Icons.edit_note))),
+    const SizedBox(height: 16),
+    FilledButton(onPressed: () => setState(() { _savedName = _name.text.trim(); _savedHeadline = _headline.text.trim(); FocusScope.of(context).unfocus(); }), child: const Text('Save preview')),
+    const SizedBox(height: 20),
+    _previewCard(_savedName.isEmpty ? 'Your name' : _savedName, _savedHeadline.isEmpty ? 'Your story and professional introduction' : _savedHeadline),
+  ]);
+
+  Widget _businessPage(AppLocalizations t) => ListView(padding: const EdgeInsets.all(20), children: [
+    Text(t.business, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 18),
+    TextField(controller: _business, decoration: const InputDecoration(labelText: 'Business or brand name', prefixIcon: Icon(Icons.storefront))),
+    const SizedBox(height: 14),
+    FilledButton(onPressed: () => setState(() { _savedBusiness = _business.text.trim(); FocusScope.of(context).unfocus(); }), child: const Text('Save business preview')),
+    const SizedBox(height: 18),
+    _previewCard(_savedBusiness.isEmpty ? 'Your brand' : _savedBusiness, 'A public business page with your services, contact links and brand story.'),
+  ]);
+
+  Widget _store(AppLocalizations t) => ListView(padding: const EdgeInsets.all(20), children: [
+    Text(t.store, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 16),
+    TextField(controller: _product, decoration: const InputDecoration(labelText: 'Product or service name')),
+    const SizedBox(height: 10),
+    TextField(controller: _price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price (preview only)')),
+    const SizedBox(height: 12),
+    FilledButton.icon(onPressed: () { if (_product.text.trim().isEmpty) return; setState(() { _products.add('${_product.text.trim()} • ${_price.text.trim()}'); _product.clear(); _price.clear(); }); FocusScope.of(context).unfocus(); }, icon: const Icon(Icons.add), label: const Text('Add product')),
+    const SizedBox(height: 18),
+    if (_products.isEmpty) const Text('Your product catalog will appear here.', style: TextStyle(color: Colors.white60)),
+    for (final p in _products) Card(color: const Color(0xFF171122), child: ListTile(leading: const Icon(Icons.inventory_2_outlined), title: Text(p), trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => _products.remove(p))))),
+  ]);
+
+  Widget _settings(AppLocalizations t) => ListView(padding: const EdgeInsets.all(20), children: [
+    Text(t.settings, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 18),
+    ListTile(leading: const Icon(Icons.language), title: Text(t.language), subtitle: const Text('Choose from the available interface languages')),
+    for (final item in const [
+      ('العربية','ar'),('English','en'),('Français','fr'),('Español','es'),('Deutsch','de'),('Português','pt'),('Italiano','it'),('Türkçe','tr'),('Русский','ru'),('中文','zh'),('日本語','ja'),('한국어','ko'),('हिन्दी','hi'),('Bahasa Indonesia','id'),('اردو','ur'),('فارسی','fa'),('Nederlands','nl'),('বাংলা','bn')
+    ])
+      RadioListTile<String>(
+        value: item.$2,
+        groupValue: Localizations.localeOf(context).languageCode,
+        title: Text(item.$1),
+        onChanged: (value) { if (value != null) widget.onLocaleChanged(Locale(value)); },
+      ),
+    const Divider(),
+    const Text('More languages can be added through localization files. Translations of user-generated content require a translation provider.', style: TextStyle(color: Colors.white60)),
+  ]);
+
+  Widget _previewCard(String title, String subtitle) => Container(
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(color: const Color(0xFF171122), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: .35))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const CircleAvatar(radius: 28, backgroundColor: Color(0xFF32146B), child: Icon(Icons.person, color: Color(0xFFB69AFF), size: 30)),
+      const SizedBox(height: 14),
+      Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      Text(subtitle, style: const TextStyle(color: Colors.white70, height: 1.5)),
+      const SizedBox(height: 16),
+      const Row(children: [Icon(Icons.qr_code_2, size: 30), SizedBox(width: 8), Text('WASL digital identity preview')]),
+    ]),
+  );
 }
