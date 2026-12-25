@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -7,7 +8,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'backend_config.dart';
 import 'l10n/app_localizations.dart';
 
-const _ink = Color(0xFF090711);
 const _panel = Color(0xFF171122);
 const _purple = Color(0xFF7C3AED);
 const _lavender = Color(0xFFB69AFF);
@@ -288,6 +288,13 @@ class _WaslShellState extends State<WaslShell> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _copyBusinessPageLink() async {
+    if (_pageSlug == null) return;
+    final url = 'https://ahmedbashiralhomidy2025-cpu.github.io/WASL-GLOBAL/#/p/$_pageSlug';
+    await Clipboard.setData(ClipboardData(text: url));
+    _message('تم نسخ رابط الصفحة العامة. سيعمل بعد نجاح نشر موقع WASL على GitHub Pages.');
   }
 
   Future<void> _togglePublish() async {
@@ -638,7 +645,9 @@ class _WaslShellState extends State<WaslShell> {
             icon: Icon(_isPublished ? Icons.visibility_off_outlined : Icons.public_rounded),
             label: Text(_isPublished ? 'Unpublish business page' : 'Publish business page'),
           ),
-          Text(_isPublished ? 'Status: Published in the database. A public website URL still needs deployment.' : 'Status: Draft', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          Text(_isPublished ? 'Status: Published in the database.' : 'Status: Draft', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          if (_isPublished)
+            OutlinedButton.icon(onPressed: _copyBusinessPageLink, icon: const Icon(Icons.copy_rounded), label: const Text('Copy public page link')),
           const SizedBox(height: 14),
           Card(child: ListTile(
             leading: const Icon(Icons.link_rounded, color: _lavender),
