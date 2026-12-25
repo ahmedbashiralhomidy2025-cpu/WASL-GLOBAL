@@ -38,6 +38,14 @@ class _WaslAppState extends State<WaslApp> {
     return slug.isEmpty ? null : Uri.decodeComponent(slug);
   }
 
+  String? _publicProfileHandleFromUrl() {
+    if (!kIsWeb) return null;
+    final fragment = Uri.base.fragment;
+    if (!fragment.startsWith('/u/')) return null;
+    final handle = fragment.substring(3).split('?').first.trim().toLowerCase();
+    return handle.isEmpty ? null : Uri.decodeComponent(handle);
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -92,9 +100,11 @@ class _WaslAppState extends State<WaslApp> {
           ),
         ),
       ),
-      home: _publicSlugFromUrl() != null
-          ? PublicBusinessPage(slug: _publicSlugFromUrl()!)
-          : AuthGate(onLocaleChanged: _changeLocale),
+      home: _publicProfileHandleFromUrl() != null
+          ? PublicProfilePage(handle: _publicProfileHandleFromUrl()!)
+          : _publicSlugFromUrl() != null
+              ? PublicBusinessPage(slug: _publicSlugFromUrl()!)
+              : AuthGate(onLocaleChanged: _changeLocale),
     );
   }
 }
