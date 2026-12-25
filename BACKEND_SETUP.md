@@ -16,17 +16,17 @@ The core schema and the `add_opt_in_public_profiles` migration are applied to th
 - `subscriptions` (server-managed; no client access)
 
 Three public image buckets are configured:
-- `wasl-avatars` (5 MB maximum)
+- `wasl-avatars` (private bucket, 5 MB maximum; owner/public-profile RLS controls reads and the app uses short-lived signed URLs)
 - `wasl-business` (10 MB maximum)
 - `wasl-products` (10 MB maximum)
 
-Storage reads are public for these buckets. Upload, update, and delete policies require an authenticated user's ID to be the first folder segment. The app uploads to per-user paths.
+Business and product images are public for published catalogs. Avatar storage is private: only the owner or a profile explicitly marked public can read its avatar through RLS. The app stores the avatar object path and resolves a short-lived signed URL. Upload, update, and delete policies require an authenticated user's ID to be the first folder segment.
 
 ## 2. Implemented client flows
 
 - Email/password registration and sign-in.
 - Supabase session restoration and sign-out.
-- Profile persistence, avatar upload, and opt-in public profiles (`is_public`); private profiles are visible only to their owner under RLS.
+- Profile persistence, avatar upload, and opt-in public profiles (`is_public`); private profiles and their avatar objects are visible only to their owner under RLS.
 - Public personal profile browser route at `/#/u/<handle>` for profiles explicitly made public.
 - Business page create/update, cover/logo upload, publish/unpublish.
 - Product create/delete and optional product image upload.
