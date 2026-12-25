@@ -40,6 +40,8 @@ class _WaslShellState extends State<WaslShell> {
   bool _isPublished = false;
   String? _avatarUrl;
   String? _coverUrl;
+  String? _logoUrl;
+  String? _productImageUrl;
   final _imagePicker = ImagePicker();
 
   List<Map<String, dynamic>> _products = [];
@@ -86,7 +88,7 @@ class _WaslShellState extends State<WaslShell> {
           .maybeSingle();
       final page = await waslSupabase
           .from('business_pages')
-          .select('id,slug,title,description,is_published,cover_url')
+          .select('id,slug,title,description,is_published,cover_url,logo_url')
           .eq('owner_id', user.id)
           .order('created_at', ascending: false)
           .limit(1)
@@ -124,6 +126,7 @@ class _WaslShellState extends State<WaslShell> {
           _description.text = page['description'] ?? '';
           _isPublished = page['is_published'] == true;
           _coverUrl = page['cover_url'] as String?;
+          _logoUrl = page['logo_url'] as String?;
         }
         _products = products;
         _links = links;
@@ -204,6 +207,29 @@ class _WaslShellState extends State<WaslShell> {
     } catch (error) {
       _message('رُفعت الصورة لكن تعذر حفظ رابطها: $error', error: true);
     }
+  }
+
+  Future<void> _uploadBusinessLogo() async {
+    final id = _pageId;
+    if (id == null) {
+      _message('احفظ صفحة النشاط أولاً.', error: true);
+      return;
+    }
+    final url = await _pickAndUploadImage('wasl-business', 'logo');
+    if (url == null) return;
+    try {
+      await waslSupabase.from('business_pages').update({'logo_url': url}).eq('id', id);
+      if (!mounted) return;
+      setState(() => _logoUrl = url);
+      _message('تم رفع شعار النشاط.');
+    } catch (error) {
+      _message('رُفعت الصورة لكن تعذر حفظ رابطها: $error', error: true);
+    }
+  }
+
+  Future<void> _uploadProductImage() async {
+    final url = await _pickAndUploadImage('wasl-products', 'product');
+    if (url != null && mounted) setState(() => _productImageUrl = url);
   }
 
   Future<void> _saveProfile() async {
@@ -395,11 +421,13 @@ class _WaslShellState extends State<WaslShell> {
         'page_id': pageId,
         'title': title,
         if (price != null) 'price': price,
+        if (_productImageUrl != null) 'image_url': _productImageUrl,
       }).select('id,title,description,price,currency_code,is_available').single();
       if (!mounted) return;
       setState(() => _products = [..._products, inserted]);
       _product.clear();
       _price.clear();
+      _productImageUrl = null;
       _message('تمت إضافة المنتج وحفظه.');
     } on PostgrestException catch (error) {
       _message(error.message, error: true);
@@ -625,6 +653,10 @@ class _WaslShellState extends State<WaslShell> {
       padding: const EdgeInsets.all(20),
       children: [
         _sectionTitle(t.business, 'A premium presence for your business or brand.'),
+        if (_logoUrl != null)
+          Row(children: [CircleAvatar(radius: 30, backgroundImage: NetworkImage(_logoUrl!)), const SizedBox(width: 10), const Text('Business logo')]),
+        if (_pageId != null)
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _uploadBusinessLogo, icon: const Icon(Icons.storefront_outlined), label: const Text('Upload business logo'))),
         if (_coverUrl != null)
           ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.network(_coverUrl!, height: 150, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
         if (_pageId != null)
@@ -686,6 +718,9 @@ class _WaslShellState extends State<WaslShell> {
         const SizedBox(height: 12),
         _textField(_price, 'Price (optional)', Icons.payments_outlined, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
         const SizedBox(height: 14),
+        if (_productImageUrl != null)
+          ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.network(_productImageUrl!, height: 110, fit: BoxFit.cover)),
+        OutlinedButton.icon(onPressed: _uploadProductImage, icon: const Icon(Icons.add_photo_alternate_outlined), label: const Text('Add product photo (optional)')),
         FilledButton.icon(onPressed: _addProduct, icon: const Icon(Icons.add_rounded), label: const Text('Add product')),
         const SizedBox(height: 22),
         Text('Your catalog  •  ${_products.length}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -698,7 +733,9 @@ class _WaslShellState extends State<WaslShell> {
           for (final item in _products)
             Card(
               child: ListTile(
-                leading: const CircleAvatar(backgroundColor: Color(0xFF34204D), child: Icon(Icons.inventory_2_outlined, color: _lavender)),
+                leading: item['image_url'] == null
+                    ? const CircleAvatar(backgroundColor: Color(0xFF34204D), child: Icon(Icons.inventory_2_outlined, color: _lavender))
+                    : CircleAvatar(backgroundImage: NetworkImage(item['image_url'] as String)),
                 title: Text(item['title']?.toString() ?? ''),
                 subtitle: Text(item['price'] == null ? 'Price not set' : '${item['price']} ${item['currency_code'] ?? ''}'),
                 trailing: IconButton(
