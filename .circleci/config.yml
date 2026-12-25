@@ -11,7 +11,7 @@ jobs:
           command: flutter --version
       - run:
           name: Generate Android platform scaffolding
-          command: flutter create --platforms=android --org com.wasl.global --project-name wasl_global .
+          command: flutter create --platforms=android,web --org com.wasl.global --project-name wasl_global .
       - run:
           name: Resolve dependencies
           command: flutter pub get
@@ -27,9 +27,15 @@ jobs:
       - run:
           name: Build release APK
           command: flutter build apk --release
+      - run:
+          name: Build public web pages
+          command: flutter build web --release --base-href /WASL-GLOBAL/
       - store_artifacts:
           path: build/app/outputs/flutter-apk/app-release.apk
           destination: wasl-global-release.apk
+      - store_artifacts:
+          path: build/web
+          destination: wasl-global-web
 
 workflows:
   android:
