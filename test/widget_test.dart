@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wasl_global/main.dart';
+import 'package:wasl_global/auth_screen.dart';
 
 void main() {
-  testWidgets('WASL app opens and shows brand title', (tester) async {
-    await tester.pumpWidget(const WaslApp());
-    expect(find.text('WASL'), findsWidgets);
+  testWidgets('WASL authentication screen renders', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+    expect(find.text('WASL GLOBAL'), findsOneWidget);
+    expect(find.text('تسجيل الدخول'), findsOneWidget);
   });
 }
