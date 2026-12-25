@@ -127,7 +127,7 @@ class _WaslShellState extends State<WaslShell> {
       }
 
       String? resolvedAvatarUrl;
-      final avatarPath = profile?['avatar_url'] as String?;
+      final avatarPath = profile['avatar_url'] as String?;
       if (avatarPath != null && avatarPath.isNotEmpty) {
         if (avatarPath.startsWith('http://') || avatarPath.startsWith('https://')) {
           resolvedAvatarUrl = avatarPath;
