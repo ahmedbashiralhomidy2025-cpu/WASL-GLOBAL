@@ -10,6 +10,9 @@ jobs:
           name: Flutter version
           command: flutter --version
       - run:
+          name: Generate Android platform scaffolding
+          command: flutter create --platforms=android --org com.wasl.global --project-name wasl_global .
+      - run:
           name: Resolve dependencies
           command: flutter pub get
       - run:
