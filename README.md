@@ -46,6 +46,7 @@ No payment provider or payout availability is assumed for Yemen or any other cou
 - The Flutter client contains only the Supabase project URL and publishable key.
 - Never commit service-role keys, secret keys, database passwords, payment secrets, or signing credentials.
 - Public business pages expose only rows deliberately marked published by their owner.
+- Personal profiles are private by default; avatar objects are stored in a private bucket and are readable only by the owner or visitors to explicitly public profiles.
 - Storage uploads use the authenticated user's ID as the first folder segment.
 
 ## Technology
