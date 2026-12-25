@@ -89,11 +89,17 @@ class _WaslShellState extends State<WaslShell> {
     final user = waslSupabase.auth.currentUser;
     if (user == null) return;
     try {
-      final profile = await waslSupabase
+      var profile = await waslSupabase
           .from('profiles')
           .select('display_name,handle,bio,avatar_url')
           .eq('id', user.id)
           .maybeSingle();
+      if (profile == null) {
+        profile = await waslSupabase.from('profiles').insert({
+          'id': user.id,
+          'display_name': user.email?.split('@').first ?? 'WASL member',
+        }).select('display_name,handle,bio,avatar_url').single();
+      }
       final page = await waslSupabase
           .from('business_pages')
           .select('id,slug,title,description,is_published,cover_url,logo_url,contact_email,contact_phone')
