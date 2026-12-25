@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -115,6 +116,9 @@ class _WaslShellState extends State<WaslShell> {
   final _linkLabel = TextEditingController();
   final _linkUrl = TextEditingController();
   bool _isPublished = false;
+  String? _avatarUrl;
+  String? _coverUrl;
+  final _imagePicker = ImagePicker();
 
   List<Map<String, dynamic>> _products = [];
   List<Map<String, dynamic>> _links = [];
@@ -189,6 +193,7 @@ class _WaslShellState extends State<WaslShell> {
           _name.text = profile['display_name'] ?? '';
           _handle.text = profile['handle'] ?? '';
           _bio.text = profile['bio'] ?? '';
+          _avatarUrl = profile['avatar_url'] as String?;
         }
         if (page != null) {
           _pageId = page['id'] as String;
@@ -196,6 +201,7 @@ class _WaslShellState extends State<WaslShell> {
           _business.text = page['title'] ?? '';
           _description.text = page['description'] ?? '';
           _isPublished = page['is_published'] == true;
+          _coverUrl = page['cover_url'] as String?;
         }
         _products = products;
         _links = links;
@@ -205,6 +211,76 @@ class _WaslShellState extends State<WaslShell> {
       if (!mounted) return;
       setState(() => _loading = false);
       _message('تعذر تحميل بيانات الحساب: $error', error: true);
+    }
+  }
+
+  Future<String?> _pickAndUploadImage(String bucket, String prefix) async {
+    final user = waslSupabase.auth.currentUser;
+    if (user == null) return null;
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 86,
+        maxWidth: 1800,
+      );
+      if (picked == null) return null;
+      final bytes = await picked.readAsBytes();
+      if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
+        _message('الصورة فارغة أو أكبر من 10 ميغابايت.', error: true);
+        return null;
+      }
+      final ext = picked.name.toLowerCase().split('.').last;
+      final safeExt = const ['jpg', 'jpeg', 'png', 'webp'].contains(ext) ? ext : 'jpg';
+      final mime = safeExt == 'png' ? 'image/png' : safeExt == 'webp' ? 'image/webp' : 'image/jpeg';
+      final path = '${user.id}/${prefix}_${DateTime.now().microsecondsSinceEpoch}.$safeExt';
+      await waslSupabase.storage.from(bucket).uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(cacheControl: '3600', contentType: mime, upsert: false),
+      );
+      return waslSupabase.storage.from(bucket).getPublicUrl(path);
+    } catch (error) {
+      _message('تعذر رفع الصورة: $error', error: true);
+      return null;
+    }
+  }
+
+  Future<void> _uploadAvatar() async {
+    final url = await _pickAndUploadImage('wasl-avatars', 'avatar');
+    if (url == null) return;
+    final user = waslSupabase.auth.currentUser;
+    if (user == null) return;
+    try {
+      await waslSupabase.from('profiles').upsert({
+        'id': user.id,
+        'display_name': _name.text.trim(),
+        'handle': _handle.text.trim().toLowerCase().isEmpty ? null : _handle.text.trim().toLowerCase(),
+        'bio': _bio.text.trim(),
+        'avatar_url': url,
+      });
+      if (!mounted) return;
+      setState(() => _avatarUrl = url);
+      _message('تم رفع الصورة وحفظها في ملفك الشخصي.');
+    } catch (error) {
+      _message('رُفعت الصورة لكن تعذر حفظ رابطها: $error', error: true);
+    }
+  }
+
+  Future<void> _uploadBusinessCover() async {
+    final id = _pageId;
+    if (id == null) {
+      _message('احفظ صفحة النشاط أولاً.', error: true);
+      return;
+    }
+    final url = await _pickAndUploadImage('wasl-business', 'cover');
+    if (url == null) return;
+    try {
+      await waslSupabase.from('business_pages').update({'cover_url': url}).eq('id', id);
+      if (!mounted) return;
+      setState(() => _coverUrl = url);
+      _message('تم رفع غلاف صفحة النشاط.');
+    } catch (error) {
+      _message('رُفعت الصورة لكن تعذر حفظ رابطها: $error', error: true);
     }
   }
 
@@ -555,6 +631,19 @@ class _WaslShellState extends State<WaslShell> {
       padding: const EdgeInsets.all(20),
       children: [
         _sectionTitle(t.profile, 'Your identity, presented beautifully.'),
+        Center(
+          child: Column(children: [
+            CircleAvatar(
+              radius: 48,
+              backgroundColor: const Color(0xFF34204D),
+              backgroundImage: _avatarUrl == null ? null : NetworkImage(_avatarUrl!),
+              child: _avatarUrl == null ? const Icon(Icons.person, size: 42, color: _lavender) : null,
+            ),
+            const SizedBox(height: 10),
+            TextButton.icon(onPressed: _uploadAvatar, icon: const Icon(Icons.add_a_photo_outlined), label: const Text('Upload profile photo')),
+          ]),
+        ),
+        const SizedBox(height: 12),
         _textField(_name, 'Display name', Icons.person_outline, maxLength: 80),
         const SizedBox(height: 13),
         _textField(_handle, 'Username (English letters, numbers, _)', Icons.alternate_email, maxLength: 30),
@@ -607,6 +696,10 @@ class _WaslShellState extends State<WaslShell> {
       padding: const EdgeInsets.all(20),
       children: [
         _sectionTitle(t.business, 'A premium presence for your business or brand.'),
+        if (_coverUrl != null)
+          ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.network(_coverUrl!, height: 150, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+        if (_pageId != null)
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _uploadBusinessCover, icon: const Icon(Icons.image_outlined), label: const Text('Upload business cover'))),
         _textField(_business, 'Business or brand name', Icons.storefront_outlined, maxLength: 100),
         const SizedBox(height: 13),
         _textField(_description, 'Describe your business', Icons.subject_rounded, maxLines: 5, maxLength: 3000),
