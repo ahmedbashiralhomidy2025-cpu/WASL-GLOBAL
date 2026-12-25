@@ -33,8 +33,12 @@ class _WaslShellState extends State<WaslShell> {
   final _bio = TextEditingController();
   final _business = TextEditingController();
   final _description = TextEditingController();
+  final _businessEmail = TextEditingController();
+  final _businessPhone = TextEditingController();
   final _product = TextEditingController();
+  final _productDescription = TextEditingController();
   final _price = TextEditingController();
+  final _currencyCode = TextEditingController(text: 'USD');
   final _linkLabel = TextEditingController();
   final _linkUrl = TextEditingController();
   bool _isPublished = false;
@@ -60,8 +64,12 @@ class _WaslShellState extends State<WaslShell> {
     _bio.dispose();
     _business.dispose();
     _description.dispose();
+    _businessEmail.dispose();
+    _businessPhone.dispose();
     _product.dispose();
+    _productDescription.dispose();
     _price.dispose();
+    _currencyCode.dispose();
     _linkLabel.dispose();
     _linkUrl.dispose();
     super.dispose();
@@ -88,7 +96,7 @@ class _WaslShellState extends State<WaslShell> {
           .maybeSingle();
       final page = await waslSupabase
           .from('business_pages')
-          .select('id,slug,title,description,is_published,cover_url,logo_url')
+          .select('id,slug,title,description,is_published,cover_url,logo_url,contact_email,contact_phone')
           .eq('owner_id', user.id)
           .order('created_at', ascending: false)
           .limit(1)
@@ -124,6 +132,8 @@ class _WaslShellState extends State<WaslShell> {
           _pageSlug = page['slug'] as String;
           _business.text = page['title'] ?? '';
           _description.text = page['description'] ?? '';
+          _businessEmail.text = page['contact_email'] ?? '';
+          _businessPhone.text = page['contact_phone'] ?? '';
           _isPublished = page['is_published'] == true;
           _coverUrl = page['cover_url'] as String?;
           _logoUrl = page['logo_url'] as String?;
@@ -286,6 +296,8 @@ class _WaslShellState extends State<WaslShell> {
         'slug': _pageSlug ?? _makeSlug(title, user.id),
         'title': title,
         'description': _description.text.trim(),
+        'contact_email': _businessEmail.text.trim().isEmpty ? null : _businessEmail.text.trim(),
+        'contact_phone': _businessPhone.text.trim().isEmpty ? null : _businessPhone.text.trim(),
       };
       if (_pageId == null) {
         final created = await waslSupabase
@@ -301,6 +313,8 @@ class _WaslShellState extends State<WaslShell> {
             .update({
               'title': title,
               'description': _description.text.trim(),
+              'contact_email': _businessEmail.text.trim().isEmpty ? null : _businessEmail.text.trim(),
+              'contact_phone': _businessPhone.text.trim().isEmpty ? null : _businessPhone.text.trim(),
             })
             .eq('id', _pageId!);
       }
@@ -420,7 +434,9 @@ class _WaslShellState extends State<WaslShell> {
       final inserted = await waslSupabase.from('products').insert({
         'page_id': pageId,
         'title': title,
+        'description': _productDescription.text.trim(),
         if (price != null) 'price': price,
+        if (_currencyCode.text.trim().isNotEmpty) 'currency_code': _currencyCode.text.trim().toUpperCase(),
         if (_productImageUrl != null) 'image_url': _productImageUrl,
       }).select('id,title,description,price,currency_code,is_available').single();
       if (!mounted) return;
@@ -429,6 +445,7 @@ class _WaslShellState extends State<WaslShell> {
         _productImageUrl = null;
       });
       _product.clear();
+      _productDescription.clear();
       _price.clear();
       _message('تمت إضافة المنتج وحفظه.');
     } on PostgrestException catch (error) {
@@ -666,6 +683,10 @@ class _WaslShellState extends State<WaslShell> {
         _textField(_business, 'Business or brand name', Icons.storefront_outlined, maxLength: 100),
         const SizedBox(height: 13),
         _textField(_description, 'Describe your business', Icons.subject_rounded, maxLines: 5, maxLength: 3000),
+        const SizedBox(height: 12),
+        _textField(_businessEmail, 'Business email (optional)', Icons.email_outlined, keyboardType: TextInputType.emailAddress),
+        const SizedBox(height: 12),
+        _textField(_businessPhone, 'Business phone (optional)', Icons.phone_outlined, keyboardType: TextInputType.phone),
         const SizedBox(height: 18),
         FilledButton.icon(
           onPressed: _saving ? null : _saveBusiness,
@@ -717,8 +738,12 @@ class _WaslShellState extends State<WaslShell> {
       children: [
         _sectionTitle(t.store, 'Your products and services, organized in one place.'),
         _textField(_product, 'Product or service name', Icons.inventory_2_outlined, maxLength: 120),
+        const SizedBox(height: 10),
+        _textField(_productDescription, 'Product description (optional)', Icons.subject_outlined, maxLines: 2, maxLength: 2000),
         const SizedBox(height: 12),
         _textField(_price, 'Price (optional)', Icons.payments_outlined, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+        const SizedBox(height: 10),
+        _textField(_currencyCode, 'Currency code (e.g. USD)', Icons.currency_exchange, maxLength: 3),
         const SizedBox(height: 14),
         if (_productImageUrl != null)
           ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.network(_productImageUrl!, height: 110, fit: BoxFit.cover)),
@@ -838,7 +863,7 @@ class _PublicBusinessPageState extends State<PublicBusinessPage> {
   Future<Map<String, dynamic>?> _loadPage() async {
     final page = await waslSupabase
         .from('business_pages')
-        .select('id,title,description,logo_url,cover_url')
+        .select('id,title,description,logo_url,cover_url,contact_email,contact_phone')
         .eq('slug', widget.slug)
         .eq('is_published', true)
         .maybeSingle();
@@ -863,7 +888,7 @@ class _PublicBusinessPageState extends State<PublicBusinessPage> {
 
   Future<void> _openExternal(String value) async {
     final uri = Uri.tryParse(value);
-    if (uri == null || !['http', 'https'].contains(uri.scheme)) return;
+    if (uri == null || !['http', 'https', 'mailto', 'tel'].contains(uri.scheme)) return;
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -927,6 +952,10 @@ class _PublicBusinessPageState extends State<PublicBusinessPage> {
                         const SizedBox(height: 8),
                         Text(page['description']?.toString() ?? '',
                           style: const TextStyle(color: Colors.white70, height: 1.5)),
+                      if ((page['contact_email'] ?? '').toString().isNotEmpty)
+                        TextButton.icon(onPressed: () => _openExternal('mailto:${page['contact_email']}'), icon: const Icon(Icons.email_outlined), label: Text(page['contact_email'].toString())),
+                      if ((page['contact_phone'] ?? '').toString().isNotEmpty)
+                        TextButton.icon(onPressed: () => _openExternal('tel:${page['contact_phone']}'), icon: const Icon(Icons.phone_outlined), label: Text(page['contact_phone'].toString())),
                         const SizedBox(height: 10),
                         const Text('WASL GLOBAL • Connect • Create • Discover',
                           style: TextStyle(color: _lavender, fontSize: 11, letterSpacing: .6)),
