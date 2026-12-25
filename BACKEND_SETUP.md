@@ -83,10 +83,14 @@ The public page query is constrained to business pages with `is_published = true
 - [ ] Install and test on physical Android devices; verify uploads, public links, QR scans, RTL, poor networks, and session restoration.
 - [ ] Configure and test Android app signing before distributing a production APK.
 
-## 7. Payments and Yemen
+## 7. Account deletion
+
+The `delete-account` Edge Function is deployed with gateway JWT verification disabled because the function validates the caller's bearer token itself using Supabase Auth `getUser`. It uses a server-only secret key, removes owned Storage objects first, then calls the Auth admin delete operation. The Flutter UI requires the user to re-enter their password and type `DELETE`. Never expose the function's secret key in the client. Test the complete flow with a disposable account before production.
+
+## 8. Payments and Yemen
 
 Do not activate paid subscriptions, commissions, or withdrawals until a provider confirms support for the merchant's legal country, supported settlement currencies, identity verification, fees, chargebacks, refunds, and payout availability. No provider is assumed to support Yemen.
 
-## 8. Current release assessment
+## 9. Current release assessment
 
 The repository now includes the functional foundation and the features listed above, but it is **not yet a verified production-ready global service**. A passing CI build, two-account security tests, physical-device tests, public website deployment, legal documents, operational controls, and payment-provider validation are mandatory before public launch.
