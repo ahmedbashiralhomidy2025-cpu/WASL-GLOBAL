@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'backend_config.dart';
 import 'l10n/app_localizations.dart';
+import 'moderation_admin.dart';
 
 const _panel = Color(0xFF171122);
 const _purple = Color(0xFF7C3AED);
@@ -637,6 +638,14 @@ class _WaslShellState extends State<WaslShell> {
             ],
           ),
           actions: [
+            if (const ['admin', 'moderator'].contains(waslSupabase.auth.currentUser?.appMetadata['role']))
+              IconButton(
+                tooltip: 'Moderation queue',
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const ModerationAdminPage()),
+                ),
+                icon: const Icon(Icons.shield_outlined),
+              ),
             IconButton(
               tooltip: t.settings,
               onPressed: () => setState(() => _index = 4),
@@ -1206,6 +1215,7 @@ class _PublicBusinessPageState extends State<PublicBusinessPage> {
         .from('page_links')
         .select('id,label,url,icon_key')
         .eq('page_id', page['id'])
+        .eq('is_active', true)
         .order('sort_order');
     return {
       'page': page,
