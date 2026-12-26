@@ -1284,7 +1284,7 @@ class _PublicBusinessPageState extends State<PublicBusinessPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Block this business owner?'),
-        content: const Text('You can manage blocked accounts later. This does not automatically hide content elsewhere yet.'),
+        content: const Text('This hides this business page for your account only. Other content from this account may still appear.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Block')),
