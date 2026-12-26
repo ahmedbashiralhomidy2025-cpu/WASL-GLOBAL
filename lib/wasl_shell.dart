@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'backend_config.dart';
 import 'l10n/app_localizations.dart';
 import 'moderation_admin.dart';
+import 'wallet_page.dart';
 
 const _panel = Color(0xFF171122);
 const _purple = Color(0xFF7C3AED);
@@ -1035,6 +1036,18 @@ class _WaslShellState extends State<WaslShell> {
           ),
         ),
         const SizedBox(height: 18),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.account_balance_wallet_outlined, color: _lavender),
+            title: const Text('Wallet and earnings'),
+            subtitle: const Text('View server-recorded balances and transaction history.'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const WalletPage()),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
         Card(
           child: ListTile(
             leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
