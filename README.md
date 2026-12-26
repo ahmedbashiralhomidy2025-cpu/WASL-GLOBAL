@@ -16,6 +16,8 @@ WASL GLOBAL is an Android-first Flutter platform for digital identities, profess
 - Product editing and show/hide availability controls for the public catalog.
 - 18 interface locales with RTL support for Arabic, Persian, and Urdu.
 - Supabase RLS and owner-scoped Storage policies on the dedicated WASL project.
+- User-scoped content reporting and account blocking for public business pages.
+- Server-only wallet, transaction, and commission ledger foundations; no client-side balance changes.
 - CircleCI Android APK + web build artifacts.
 - GitHub Pages deployment workflow for the public web experience.
 
@@ -35,9 +37,10 @@ Download APK and web artifacts from a successful CircleCI job. GitHub Pages depl
 The project is still a release candidate, not a verified global production service. The following require further implementation, provider decisions, or real-device testing:
 - Password recovery deep-link completion, email confirmation UX, Google/Apple sign-in.
 - Complete translation coverage and reviewed translations beyond the 18 current locales.
-- Analytics with abuse protection, orders/checkout, payment verification, subscriptions, platform commissions, and creator/business payouts.
+- Payment checkout, verified provider webhooks, refunds, subscription lifecycle, real commissions, and creator/business payouts. The current ledger is only a server-side foundation; no real money is collected or paid out.
 - Public profile pages for individual personal accounts, not only business pages.
-- Legally reviewed privacy policy and terms, account data export, moderation/reporting, operational monitoring, backups, and incident response.
+- Legal review and completion of `docs/PRIVACY_POLICY_DRAFT.md` and `docs/TERMS_OF_SERVICE_DRAFT.md` before public use.
+- Staffed moderation queue, moderator authorization/dashboard, appeals, account data export, operational monitoring, backups, and incident response.
 - Secure account deletion is implemented server-side but still requires an end-to-end test with a disposable account.
 - Two-account RLS testing, Android device testing, accessibility/performance checks, and signed release validation.
 
