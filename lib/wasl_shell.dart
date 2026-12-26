@@ -1186,6 +1186,16 @@ class _PublicBusinessPageState extends State<PublicBusinessPage> {
         .eq('is_published', true)
         .maybeSingle();
     if (page == null) return null;
+    final viewer = waslSupabase.auth.currentUser;
+    if (viewer != null && viewer.id != page['owner_id']) {
+      final block = await waslSupabase
+          .from('user_blocks')
+          .select('blocked_user_id')
+          .eq('blocker_id', viewer.id)
+          .eq('blocked_user_id', page['owner_id'])
+          .maybeSingle();
+      if (block != null) return null;
+    }
     final products = await waslSupabase
         .from('products')
         .select('id,title,description,price,currency_code,image_url')
