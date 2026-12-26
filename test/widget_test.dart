@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wasl_global/auth_screen.dart';
+import 'package:wasl_global/l10n/auth_translations.dart';
 
 void main() {
   testWidgets('WASL authentication screen renders', (tester) async {
@@ -26,5 +27,16 @@ void main() {
     await tester.pump();
 
     expect(find.text('أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل.'), findsOneWidget);
+  });
+  test('authentication copy exists for all 18 supported locales', () {
+    const languages = ['ar', 'en', 'fr', 'es', 'de', 'pt', 'it', 'tr', 'ru',
+      'zh', 'ja', 'ko', 'hi', 'id', 'ur', 'fa', 'nl', 'bn'];
+    for (final language in languages) {
+      final label = translateAuth('تسجيل الدخول', 'Sign in', language);
+      expect(label, isNotEmpty, reason: 'Missing sign-in label for $language');
+      if (language != 'en') {
+        expect(label, isNot('Sign in'), reason: 'English fallback for $language');
+      }
+    }
   });
 }
