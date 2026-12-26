@@ -1181,7 +1181,7 @@ class _PublicBusinessPageState extends State<PublicBusinessPage> {
   Future<Map<String, dynamic>?> _loadPage() async {
     final page = await waslSupabase
         .from('business_pages')
-        .select('id,title,description,logo_url,cover_url,contact_email,contact_phone')
+        .select('id,owner_id,title,description,logo_url,cover_url,contact_email,contact_phone')
         .eq('slug', widget.slug)
         .eq('is_published', true)
         .maybeSingle();
@@ -1202,6 +1202,100 @@ class _PublicBusinessPageState extends State<PublicBusinessPage> {
       'products': List<Map<String, dynamic>>.from(products),
       'links': List<Map<String, dynamic>>.from(links),
     };
+  }
+
+  Future<void> _reportBusiness(Map<String, dynamic> page) async {
+    final user = waslSupabase.auth.currentUser;
+    if (user == null) {
+      _showSafetyMessage('Sign in to submit a report.');
+      return;
+    }
+    var reason = 'spam';
+    final details = TextEditingController();
+    final submit = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Report this business'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(
+              value: reason,
+              decoration: const InputDecoration(labelText: 'Reason'),
+              items: const [
+                DropdownMenuItem(value: 'spam', child: Text('Spam')),
+                DropdownMenuItem(value: 'fraud', child: Text('Fraud')),
+                DropdownMenuItem(value: 'harassment', child: Text('Harassment')),
+                DropdownMenuItem(value: 'hate', child: Text('Hate or abuse')),
+                DropdownMenuItem(value: 'copyright', child: Text('Copyright')),
+                DropdownMenuItem(value: 'scam', child: Text('Scam')),
+                DropdownMenuItem(value: 'other', child: Text('Other')),
+              ],
+              onChanged: (value) { if (value != null) setDialogState(() => reason = value); },
+            ),
+            const SizedBox(height: 12),
+            TextField(controller: details, maxLines: 3, maxLength: 2000,
+              decoration: const InputDecoration(labelText: 'Details (optional)')),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit report')),
+          ],
+        ),
+      ),
+    );
+    if (submit != true) { details.dispose(); return; }
+    try {
+      await waslSupabase.from('content_reports').insert({
+        'reporter_id': user.id,
+        'reported_user_id': page['owner_id'],
+        'target_type': 'business_page',
+        'target_id': page['id'],
+        'reason': reason,
+        'details': details.text.trim(),
+      });
+      _showSafetyMessage('Report submitted. Thank you.');
+    } on PostgrestException catch (e) {
+      _showSafetyMessage('Could not submit report: ${e.message}');
+    } catch (_) {
+      _showSafetyMessage('Could not submit report. Please try again.');
+    } finally {
+      details.dispose();
+    }
+  }
+
+  Future<void> _blockBusinessOwner(Map<String, dynamic> page) async {
+    final user = waslSupabase.auth.currentUser;
+    final ownerId = page['owner_id']?.toString();
+    if (user == null || ownerId == null || ownerId == user.id) {
+      _showSafetyMessage('You cannot block your own account.');
+      return;
+    }
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Block this business owner?'),
+        content: const Text('You can manage blocked accounts later. This does not automatically hide content elsewhere yet.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Block')),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    try {
+      await waslSupabase.from('user_blocks').upsert({
+        'blocker_id': user.id,
+        'blocked_user_id': ownerId,
+      });
+      _showSafetyMessage('Account blocked.');
+    } on PostgrestException catch (e) {
+      _showSafetyMessage('Could not block account: ${e.message}');
+    }
+  }
+
+  void _showSafetyMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openExternal(String value) async {
@@ -1280,6 +1374,19 @@ class _PublicBusinessPageState extends State<PublicBusinessPage> {
                       ],
                     ),
                   ),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _reportBusiness(page),
+                      icon: const Icon(Icons.flag_outlined),
+                      label: const Text('Report business'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _blockBusinessOwner(page),
+                      icon: const Icon(Icons.block_rounded),
+                      label: const Text('Block owner'),
+                    ),
+                  ]),
+                  const SizedBox(height: 12),
                   if (links.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     const Text('Connect with us', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
