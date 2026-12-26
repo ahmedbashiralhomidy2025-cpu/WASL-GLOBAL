@@ -4,25 +4,25 @@ import 'package:wasl_global/auth_screen.dart';
 
 void main() {
   testWidgets('WASL authentication screen renders', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+    await tester.pumpWidget(MaterialApp(home: AuthScreen(onLocaleChanged: (_) {})));
     expect(find.text('WASL GLOBAL'), findsOneWidget);
-    expect(find.text('تسجيل الدخول'), findsOneWidget);
-    expect(find.text('إنشاء حساب جديد'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Create an account'), findsOneWidget);
   });
 
   testWidgets('registration mode requests a display name', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
-    await tester.tap(find.text('إنشاء حساب جديد'));
+    await tester.pumpWidget(MaterialApp(home: AuthScreen(onLocaleChanged: (_) {})));
+    await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
 
-    expect(find.text('الاسم الظاهر'), findsOneWidget);
-    expect(find.text('إنشاء حساب'), findsOneWidget);
-    expect(find.text('لديك حساب؟ تسجيل الدخول'), findsOneWidget);
+    expect(find.text('Display name'), findsOneWidget);
+    expect(find.text('Sign up'), findsOneWidget);
+    expect(find.text('Already have an account? Sign in'), findsOneWidget);
   });
 
   testWidgets('invalid credentials are rejected before a network request', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
-    await tester.tap(find.text('تسجيل الدخول'));
+    await tester.pumpWidget(MaterialApp(home: AuthScreen(onLocaleChanged: (_) {})));
+    await tester.tap(find.text('Sign in'));
     await tester.pump();
 
     expect(find.text('أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل.'), findsOneWidget);
