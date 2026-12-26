@@ -55,7 +55,14 @@ class _WaslShellState extends State<WaslShell> {
   @override
   void initState() {
     super.initState();
+    _name.addListener(_refreshIdentityPreview);
+    _handle.addListener(_refreshIdentityPreview);
+    _bio.addListener(_refreshIdentityPreview);
     _loadRemoteData();
+  }
+
+  void _refreshIdentityPreview() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -797,11 +804,13 @@ class _WaslShellState extends State<WaslShell> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              CircleAvatar(radius: 25, backgroundColor: Color(0xFF4B2780), child: Icon(Icons.person_rounded, color: _lavender, size: 28)),
-              Spacer(),
-              Icon(Icons.verified_rounded, color: _lavender),
+              CircleAvatar(radius: 25, backgroundColor: const Color(0xFF4B2780),
+                backgroundImage: _avatarUrl == null ? null : NetworkImage(_avatarUrl!),
+                child: _avatarUrl == null ? const Icon(Icons.person_rounded, color: _lavender, size: 28) : null),
+              const Spacer(),
+              Icon(_isProfilePublic ? Icons.public_rounded : Icons.lock_outline, color: _lavender),
             ],
           ),
           const SizedBox(height: 16),
