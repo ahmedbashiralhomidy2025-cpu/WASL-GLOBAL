@@ -14,6 +14,8 @@ The core schema and the `add_opt_in_public_profiles` migration are applied to th
 - `products`
 - `page_links`
 - `subscriptions` (server-managed; no client access)
+- `content_reports` and `user_blocks` (RLS-protected user reporting and blocking)
+- `wallet_accounts`, `wallet_transactions`, and `commission_records` (RLS enabled; no client-role access; trusted server writes only)
 
 Three public image buckets are configured:
 - `wasl-avatars` (private bucket, 5 MB maximum; owner/public-profile RLS controls reads and the app uses short-lived signed URLs)
@@ -63,7 +65,7 @@ The URL is not live until GitHub Pages deployment succeeds. CircleCI also builds
 
 The Flutter app may contain only the project URL and publishable key. Never place a service-role key, secret key, database password, payment secret, or signing keystore password in Flutter, GitHub, CircleCI logs, or an APK.
 
-The subscriptions table is server-managed. Never let a client set its own paid plan or payment-success status. A future payment implementation must verify provider webhooks on a trusted server and must be idempotent.
+The subscriptions, wallet, transaction, and commission records are server-managed. Never let a client set its own paid plan, balance, commission, or payment-success status. A future payment implementation must verify provider webhooks on a trusted server and must be idempotent.
 
 The public page query is constrained to business pages with `is_published = true`; draft pages remain owner-only under RLS. Products and links are readable publicly only when their parent business page is published.
 
