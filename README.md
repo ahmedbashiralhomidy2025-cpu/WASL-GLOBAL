@@ -16,8 +16,10 @@ WASL GLOBAL is an Android-first Flutter platform for digital identities, profess
 - Product editing and show/hide availability controls for the public catalog.
 - 18 interface locales with RTL support for Arabic, Persian, and Urdu.
 - Supabase RLS and owner-scoped Storage policies on the dedicated WASL project.
-- User-scoped content reporting and account blocking for public business pages.
-- Server-only wallet, transaction, and commission ledger foundations; no client-side balance changes.
+- User-scoped reporting and blocking for public business pages.
+- Deployed moderator queue with server-side role checks, audited decisions, and actions to disable reported profiles, business pages, products, or links.
+- Read-only wallet and transaction history screen backed by owner-scoped RLS.
+- Server-only idempotent sale/commission posting function; it remains disabled until a payment provider and commercial settings are approved.
 - CircleCI Android APK + web build artifacts.
 - GitHub Pages deployment workflow for the public web experience.
 
@@ -36,15 +38,15 @@ Download APK and web artifacts from a successful CircleCI job. GitHub Pages depl
 ## Not yet production-complete
 The project is still a release candidate, not a verified global production service. The following require further implementation, provider decisions, or real-device testing:
 - Password recovery deep-link completion, email confirmation UX, Google/Apple sign-in.
-- Complete translation coverage and reviewed translations beyond the 18 current locales.
-- Payment checkout, verified provider webhooks, refunds, subscription lifecycle, real commissions, and creator/business payouts. The current ledger is only a server-side foundation; no real money is collected or paid out.
+- Complete translation coverage and native-speaker review across all app screens. The 18 locale resources exist; the authentication screen now has localized copy, but much of the business/profile UI still needs translation and quality review.
+- Live payment checkout, provider-signed webhooks, refunds, subscription lifecycle, settlement reconciliation, and real creator/business payouts. The server ledger is implemented but disabled; no real money is collected or paid out.
 - Public profile pages for individual personal accounts, not only business pages.
 - Legal review and completion of `docs/PRIVACY_POLICY_DRAFT.md` and `docs/TERMS_OF_SERVICE_DRAFT.md` before public use.
-- Staffed moderation queue, moderator authorization/dashboard, appeals, account data export, operational monitoring, backups, and incident response.
+- Staffed moderation operations, appeals, evidence handling, moderator training, account data export, operational monitoring, backups, and incident response. The dashboard and server-side authorization are implemented; no human moderation team is staffed yet.
 - Secure account deletion is implemented server-side but still requires an end-to-end test with a disposable account.
 - Two-account RLS testing, Android device testing, accessibility/performance checks, and signed release validation.
 
-No payment provider or payout availability is assumed for Yemen or any other country. Do not collect money until merchant onboarding, settlements, refunds, and legal requirements are verified.
+Payment research has identified Tamqin Online as a Yemen-oriented gateway that advertises API integration and local withdrawals, and MASAR Pay as a local payment gateway. Neither is connected to WASL. Tamqin's public agreement restricts collecting for third parties without special approval, so WASL must obtain written marketplace/platform approval before enabling seller payments. Do not collect money until merchant onboarding, API credentials, settlements, refunds, fees, and legal requirements are verified.
 
 ## Security
 - The Flutter client contains only the Supabase project URL and publishable key.
