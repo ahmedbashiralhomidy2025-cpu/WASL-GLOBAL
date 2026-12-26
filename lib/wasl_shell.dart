@@ -1286,7 +1286,7 @@ class _PublicBusinessPageState extends State<PublicBusinessPage> {
       await waslSupabase.from('user_blocks').upsert({
         'blocker_id': user.id,
         'blocked_user_id': ownerId,
-      });
+      }, ignoreDuplicates: true);
       _showSafetyMessage('Account blocked.');
     } on PostgrestException catch (e) {
       _showSafetyMessage('Could not block account: ${e.message}');
