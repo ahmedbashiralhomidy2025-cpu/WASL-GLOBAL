@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'backend_config.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/auth_translations.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key, required this.onLocaleChanged});
@@ -99,7 +100,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final purple = const Color(0xFF9B72F2);
     final locale = Localizations.localeOf(context);
     final rtl = const {'ar', 'fa', 'ur'}.contains(locale.languageCode);
-    String tr(String ar, String en) => locale.languageCode == 'ar' ? ar : en;
+    String tr(String ar, String en) => translateAuth(ar, en, locale.languageCode);
     return Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
@@ -158,7 +159,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: Text(_creatingAccount ? tr('لديك حساب؟ تسجيل الدخول', 'Already have an account? Sign in') : tr('إنشاء حساب جديد', 'Create an account')),
                     ),
                     if (!_creatingAccount)
-                      TextButton(onPressed: _busy ? null : _resetPassword, child: Text(tr('نسيت كلمة المرور؟', 'Forgot password؟'))),
+                      TextButton(onPressed: _busy ? null : _resetPassword, child: Text(tr('نسيت كلمة المرور؟', 'Forgot password?'))),
                     const SizedBox(height: 20),
                     Text(tr('بتسجيلك، أنت توافق على شروط الاستخدام وسياسة الخصوصية عند نشرهما.', 'Terms and privacy policy will be available before launch.'),
                       textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 11)),
