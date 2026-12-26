@@ -47,7 +47,7 @@ class _AuthGateState extends State<AuthGate> {
     if (_recovering && _session != null) {
       return _RecoveryScreen(onComplete: () => setState(() => _recovering = false));
     }
-    if (_session == null) return const AuthScreen();
+    if (_session == null) return AuthScreen(onLocaleChanged: widget.onLocaleChanged);
     return WaslShell(onLocaleChanged: widget.onLocaleChanged);
   }
 }
